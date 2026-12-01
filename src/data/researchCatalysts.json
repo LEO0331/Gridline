@@ -257,5 +257,35 @@
     "verifiedAt": "2026-11-25T01:13:34.613Z",
     "verificationMethod": "bea-next-year",
     "verificationSourceUrl": "https://www.bea.gov/news/schedule/next-year"
+  },
+  {
+    "id": "bea-gdp-2026-q4-second-estimate",
+    "category": "macro",
+    "title": "U.S. GDP (Second Estimate), 4th Quarter and Year 2026",
+    "titleZh": "美國 2026 年第 4 季 GDP 第二次估計",
+    "sourceUrl": "https://www.bea.gov/news/schedule/next-year",
+    "publisher": "U.S. Bureau of Economic Analysis",
+    "start": "2027-02-25T08:30:00-05:00",
+    "timeZone": "America/New_York",
+    "precision": "timestamp",
+    "status": "scheduled",
+    "verifiedAt": "2026-12-01T21:06:46.310Z",
+    "verificationMethod": "bea-next-year",
+    "verificationSourceUrl": "https://www.bea.gov/news/schedule/next-year"
+  },
+  {
+    "id": "bea-personal-income-outlays-2027-01",
+    "category": "macro",
+    "title": "U.S. Personal Income and Outlays, January 2027",
+    "titleZh": "美國 2027 年 1 月個人所得與支出",
+    "sourceUrl": "https://www.bea.gov/news/schedule/next-year",
+    "publisher": "U.S. Bureau of Economic Analysis",
+    "start": "2027-02-25T08:30:00-05:00",
+    "timeZone": "America/New_York",
+    "precision": "timestamp",
+    "status": "scheduled",
+    "verifiedAt": "2026-12-01T21:06:46.310Z",
+    "verificationMethod": "bea-next-year",
+    "verificationSourceUrl": "https://www.bea.gov/news/schedule/next-year"
   }
 ]
