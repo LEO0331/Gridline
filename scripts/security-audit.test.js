@@ -197,7 +197,7 @@ test('severity mismatch identifies the originating advisory without allowing dep
   assert.throws(() => evaluateAudit(audit, options), error => {
     assert.match(error.message, /micromatch \[moderate\] -> braces \[high\]/);
     assert.ok(error.message.includes(identity.url));
-    assert.ok(error.message.includes(identity.range));
+    assert.ok(error.message.includes(identity.range.replace(/[\r\n|<>]/g, ' ')));
     assert.ok(error.message.includes(identity.nodes[0]));
     return true;
   });
