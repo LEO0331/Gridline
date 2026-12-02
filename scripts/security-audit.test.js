@@ -188,3 +188,17 @@ test('duplicate advisory identities with different attack metadata cannot hide b
   audit.vulnerabilities.braces.via.unshift(changed);
   assert.equal(evaluateAudit(audit, options).ok, false);
 });
+
+test('severity mismatch identifies the originating advisory without allowing deployment', () => {
+  const { audit, options } = fixture();
+  audit.vulnerabilities.micromatch.severity = 'moderate';
+  audit.metadata.vulnerabilities.high--;
+  audit.metadata.vulnerabilities.moderate++;
+  assert.throws(() => evaluateAudit(audit, options), error => {
+    assert.match(error.message, /micromatch \[moderate\] -> braces \[high\]/);
+    assert.ok(error.message.includes(identity.url));
+    assert.ok(error.message.includes(identity.range));
+    assert.ok(error.message.includes(identity.nodes[0]));
+    return true;
+  });
+});

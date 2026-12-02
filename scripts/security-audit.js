@@ -64,7 +64,11 @@ function evaluateAudit(audit, { policy, lock, exposure, fingerprint, now = new D
     const causes = origins(name);
     // npm can assign low severity to entries with moderate transitive origins.
     // Only understatement across the blocking threshold affects this policy.
-    if (causes.some(origin => ['high', 'critical'].includes(origin.advisory.severity) && LEVELS.indexOf(origin.advisory.severity) > LEVELS.indexOf(finding.severity))) fail('Audit finding understates its originating advisory severity.');
+    const understated = causes.filter(origin => ['high', 'critical'].includes(origin.advisory.severity) && LEVELS.indexOf(origin.advisory.severity) > LEVELS.indexOf(finding.severity));
+    if (understated.length) {
+      const details = understated.map(({ package: originPackage, advisory, finding: originFinding }) => `${safe(originPackage)} [${safe(advisory.severity)}] ${safe(advisory.url)} (range: ${safe(advisory.range)}; nodes: ${originFinding.nodes.map(safe).join(', ')})`).join('; ');
+      fail(`Audit finding understates its originating advisory severity: ${safe(name)} [${safe(finding.severity)}] -> ${details}`);
+    }
     if (finding.severity === 'critical') { blocked.push({ package: name, reason: 'Critical findings cannot be excepted.' }); continue; }
     if (finding.severity !== 'high') { notices.push({ package: name, severity: finding.severity }); continue; }
     const blockingCauses = causes.filter(origin => ['high', 'critical'].includes(origin.advisory.severity));
