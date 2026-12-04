@@ -29,5 +29,71 @@
     "publishedAt": "2026-09-21T00:00:00Z",
     "region": "Texas",
     "url": "https://gov.texas.gov/news/post/governor-abbott-directs-tceq-to-halt-data-center-permits"
+  },
+  {
+    "source": "Loudoun",
+    "title": "Loudoun Board Pauses Legislative Data Center & Substation Applications",
+    "category": "PERMIT",
+    "summary": "Loudoun County reported that its Board voted on November 17 to pause action on certain data center and electrical substation applications for up to 12 months.",
+    "evidenceText": "voted to pause action on legislative data center and electrical substation applications",
+    "dateText": "November 18, 2026",
+    "publishedAt": "2026-11-18T00:00:00Z",
+    "region": "Northern Virginia",
+    "url": "https://www.loudoun.gov/m/newsflash/home/detail/10993"
+  },
+  {
+    "source": "Oracle",
+    "title": "Oracle Statement",
+    "category": "PERMIT",
+    "summary": "Oracle said its Abilene data center campus was nearing completion and its Shackelford campus had secured its permits.",
+    "evidenceText": "Shackelford, our next gigawatt-scale campus, is fully permitted.",
+    "dateText": "Nov 20, 2026",
+    "publishedAt": "2026-11-20T00:00:00Z",
+    "region": "Texas",
+    "url": "https://www.oracle.com/news/announcement/oracle-statement-2026-11-20/"
+  },
+  {
+    "source": "Texas Governor",
+    "title": "Governor Abbott Directs TWDB To Penalize Data Center Reporting Failures",
+    "category": "PERMIT",
+    "summary": "The Texas Governor directed the Texas Water Development Board to enforce water-use reporting for major users, including data centers. Missing the survey deadline can affect eligibility for certain water permits.",
+    "evidenceText": "ineligible for TCEQ permits, amendments, or renewals",
+    "dateText": "September 14, 2026",
+    "publishedAt": "2026-09-14T00:00:00Z",
+    "region": "Texas",
+    "url": "https://gov.texas.gov/news/post/governor-abbott-directs-twdb-to-penalize-data-center-reporting-failures"
+  },
+  {
+    "source": "Texas Governor",
+    "title": "Governor Abbott Directs Comprehensive Data Center Audit",
+    "category": "GRID",
+    "summary": "The Texas Governor directed state grid authorities to audit data centers seeking ERCOT interconnection before projects could proceed.",
+    "evidenceText": "comprehensive verification and audit of all data centers",
+    "dateText": "August 3, 2026",
+    "publishedAt": "2026-08-03T00:00:00Z",
+    "region": "Texas",
+    "url": "https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit"
+  },
+  {
+    "source": "Texas Governor",
+    "title": "East Texas Data Center Withdraws After Falling Short Of Governor Abbott’s Standards",
+    "category": "CAPEX",
+    "summary": "The Texas Governor’s office reported that Diode withdrew its proposed data center near Cedar Creek Lake in Henderson County.",
+    "evidenceText": "Diode will not pursue a proposed data center near Cedar Creek Lake in Henderson County",
+    "dateText": "July 23, 2026",
+    "publishedAt": "2026-07-23T00:00:00Z",
+    "region": "Texas",
+    "url": "https://gov.texas.gov/news/post/east-texas-data-center-withdraws-after-falling-short-of-governor-abbotts-standards"
+  },
+  {
+    "source": "Oracle",
+    "title": "Project Jupiter Proposes Nearly $600 Million Increase to the Community Benefits Package Agreement, Bringing Direct Benefits for Doña Ana County to Nearly $1.4 Billion",
+    "category": "POWER",
+    "summary": "Oracle said its Project Jupiter campus in New Mexico still needs state and local approvals for full-site power. The company tied its proposed additional utility bill credits and other local benefits to getting the project back on its original schedule.",
+    "evidenceText": "when all state and local approvals are in place to enable power for the entire campus",
+    "dateText": "Dec 1, 2026",
+    "publishedAt": "2026-12-01T00:00:00Z",
+    "region": "New Mexico",
+    "url": "https://www.oracle.com/news/announcement/blog/project-jupiter-proposes-increase-to-the-community-benefits-package-agreement-2026-12-01/"
   }
 ]
