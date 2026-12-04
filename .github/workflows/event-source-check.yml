@@ -1,6 +1,13 @@
 name: Check official event source access
 
 on:
+  push:
+    paths:
+      - '.github/workflows/event-source-check.yml'
+      - 'scripts/check-event-sources.js'
+      - 'server/event-candidates.json'
+      - 'server/event-discovery.js'
+      - 'server/event-ingestion.js'
   workflow_dispatch:
     inputs:
       alternatives:

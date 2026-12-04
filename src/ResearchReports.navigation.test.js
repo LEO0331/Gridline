@@ -43,3 +43,17 @@ test('renders the directly linked Reports workspace in Traditional Chinese', asy
   expect(window.location.hash).toBe('#reports');
   expect(document.getElementById('dashboard-content')).toHaveFocus();
 });
+
+test('recovers from an unavailable edition and restores the link through browser history', async () => {
+  const deepLink = '#reports?edition=2026-11-23-000000000000000000000001';
+  window.history.pushState({}, '', deepLink);
+  render(<App snapshotState="loading" />);
+  expect(await screen.findByRole('heading', { name: 'Linked edition unavailable' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Browse retained reports' }));
+  expect(window.location.hash).toBe('#reports');
+  expect(screen.getByRole('heading', { name: 'No published reports yet' })).toBeVisible();
+  window.history.back();
+  expect(await screen.findByRole('heading', { name: 'Linked edition unavailable' })).toBeVisible();
+  expect(window.location.hash).toBe(deepLink);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});

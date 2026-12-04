@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ResearchReports from './ResearchReports';
@@ -30,6 +30,11 @@ const populated = { ...empty, editions: [first, second, revision] };
 const respond = body => ({ ok: true, json: async () => body });
 let originalFetch;
 
+function NavigableReports(props) {
+  const [query, setQuery] = useState('');
+  return <ResearchReports {...props} query={query} onQueryChange={setQuery} />;
+}
+
 beforeEach(() => { originalFetch = global.fetch; global.fetch = jest.fn(); });
 afterEach(() => { global.fetch = originalFetch; });
 
@@ -57,7 +62,7 @@ test('reports failed and malformed requests separately from a valid empty archiv
 test('opens the latest edition, preserves earlier editions, and follows source and company links', async () => {
   global.fetch.mockResolvedValue(respond(populated));
   const onCompanyResearch = jest.fn();
-  render(<ResearchReports now={now} onCompanyResearch={onCompanyResearch} />);
+  render(<NavigableReports now={now} onCompanyResearch={onCompanyResearch} />);
   const editions = await screen.findByRole('combobox', { name: 'Report edition' });
   expect(editions).toHaveValue(revision.id);
   fireEvent.change(editions, { target: { value: second.id } });
@@ -72,11 +77,15 @@ test('opens the latest edition, preserves earlier editions, and follows source a
   expect(onCompanyResearch).toHaveBeenCalledWith('NBIS');
   fireEvent.change(screen.getByRole('combobox', { name: 'Research theme' }), { target: { value: 'hardware' } });
   expect(screen.getByText('No recorded market observations match this selection.')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Link to this report' })).toHaveAttribute('href', `#reports?edition=${second.id}&theme=hardware`);
+  fireEvent.click(screen.getByRole('button', { name: 'Weekly' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Daily' }));
+  expect(screen.getByRole('combobox', { name: 'Report edition' })).toHaveValue(second.id);
 });
 
 test('weekly review retains partial coverage and groups evidence by documented theme membership', async () => {
   global.fetch.mockResolvedValue(respond(populated));
-  render(<ResearchReports now={now} />);
+  render(<NavigableReports now={now} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Weekly' }));
   expect(screen.getByRole('button', { name: 'Weekly' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText(/Expected sessions 4 · Available reports 2/)).toBeVisible();
@@ -86,4 +95,29 @@ test('weekly review retains partial coverage and groups evidence by documented t
   fireEvent.click(within(theme).getByText(/^Company developments/));
   expect(within(theme).getAllByText('NBIS · Recorded announcement fixture')).toHaveLength(1);
   expect(within(theme).getByText(/Earlier publication carried/)).toBeVisible();
+});
+
+test('selects the exact edition and week in the link without reloading the archive', async () => {
+  global.fetch.mockResolvedValue(respond(populated));
+  const { rerender } = render(<ResearchReports now={now} query={`edition=${second.id}&theme=hardware`} />);
+  expect(await screen.findByRole('combobox', { name: 'Report edition' })).toHaveValue(second.id);
+  expect(screen.getByRole('combobox', { name: 'Research theme' })).toHaveValue('hardware');
+  rerender(<ResearchReports now={now} query="view=weekly&week=2026-11-23&theme=neocloud" />);
+  expect(screen.getByRole('combobox', { name: 'Week starting' })).toHaveValue('2026-11-23');
+  expect(screen.getByRole('combobox', { name: 'Research theme' })).toHaveValue('neocloud');
+  expect(screen.getByRole('link', { name: 'Link to this report' })).toHaveAttribute('href', '#reports?view=weekly&week=2026-11-23&theme=neocloud');
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['edition=2026-10-03-000000000000000000000009', 'Linked edition unavailable', ''],
+  ['view=weekly&week=2026-10-05', 'Linked week unavailable', 'view=weekly'],
+])('offers recovery from an unavailable report link (%s)', async (query, heading, fallback) => {
+  global.fetch.mockResolvedValue(respond(populated));
+  const onQueryChange = jest.fn();
+  render(<ResearchReports now={now} query={query} onQueryChange={onQueryChange} />);
+  expect(await screen.findByRole('heading', { name: heading })).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Link to this report' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Browse retained reports' }));
+  expect(onQueryChange).toHaveBeenCalledWith(fallback);
 });

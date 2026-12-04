@@ -276,7 +276,7 @@ test('infrastructure pins preview regional source records and open the matching 
 
   fireEvent.click(screen.getByRole('button', { name: /View all regional events/ }));
   expect(new URLSearchParams(window.location.hash.split('?')[1]).get('region')).toBe('Texas');
-  expect(screen.getByRole('button', { name: 'Archive' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Archive (1)' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('heading', { name: 'Texas publishes a grid study' })).toBeVisible();
   expect(screen.queryByRole('heading', { name: 'Ohio reports a power milestone' })).not.toBeInTheDocument();
 });

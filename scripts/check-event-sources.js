@@ -22,6 +22,21 @@ async function main() {
   const json = `${JSON.stringify(report, null, 2)}\n`;
   const output = process.argv.slice(2).find(argument => !argument.startsWith('--'));
   if (output) await fs.writeFile(output, json);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const summary = [
+      '## Official event source access',
+      '',
+      '| Publisher | Discovery | Verification | Accepted | Excluded |',
+      '| --- | --- | --- | ---: | ---: |',
+      ...Object.entries(result.coverage.sources).map(([source, health]) => (
+        `| ${source} | ${health.discoveryStatus} | ${health.verificationStatus} | ${health.acceptedCount} | ${health.excludedCount} |`
+      )),
+      '',
+      'See the event-source-report artifact for verified records and request errors.',
+      '',
+    ].join('\n');
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
+  }
   console.log(json);
   if (result.status === 'degraded') process.exitCode = 1;
 }
