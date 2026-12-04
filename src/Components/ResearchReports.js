@@ -271,15 +271,20 @@ function Weekly({ review, themeId, language, onCompanyResearch }) {
   </>;
 }
 
-export default function ResearchReports({ language = 'en', onCompanyResearch, now }) {
+function reportQuery(view, selection, themeId) {
+  const params = new URLSearchParams();
+  if (view === 'weekly') params.set('view', 'weekly');
+  if (selection) params.set(view === 'weekly' ? 'week' : 'edition', selection);
+  if (themeId !== 'all') params.set('theme', themeId);
+  return params.toString();
+}
+
+export default function ResearchReports({ language = 'en', onCompanyResearch, now, query = '', onQueryChange }) {
   const t = copy(language);
   const heading = useRef(null);
+  const lastSelections = useRef({});
   const [request, setRequest] = useState(0);
   const [state, setState] = useState({ kind: 'loading' });
-  const [view, setView] = useState('daily');
-  const [themeId, setThemeId] = useState('all');
-  const [editionId, setEditionId] = useState('');
-  const [week, setWeek] = useState('');
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
     let active = true;
@@ -305,10 +310,29 @@ export default function ResearchReports({ language = 'en', onCompanyResearch, no
   }, [request]);
   const archive = state.archive;
   const periods = useMemo(() => archive && reportPeriods(archive), [archive]);
-  const edition = periods?.editions.find(item => item.id === editionId) || periods?.editions[0];
-  const selectedWeek = periods?.weeks.includes(week) ? week : periods?.weeks[0];
+  const params = new URLSearchParams(query);
+  const view = params.get('view') === 'weekly' ? 'weekly' : 'daily';
+  const requestedTheme = params.get('theme');
+  const themeId = RESEARCH_THEMES.some(theme => theme.id === requestedTheme) ? requestedTheme : 'all';
+  const requestedEdition = params.get('edition');
+  const requestedWeek = params.get('week');
+  const edition = requestedEdition === null ? periods?.editions[0] : periods?.editions.find(item => item.id === requestedEdition);
+  const selectedWeek = requestedWeek === null ? periods?.weeks[0] : periods?.weeks.find(value => value === requestedWeek);
+  const selection = view === 'weekly' ? selectedWeek : edition?.id;
+  const requestedSelection = view === 'weekly' ? requestedWeek : requestedEdition;
+  const unavailable = archive && requestedSelection !== null && !selection;
   const review = useMemo(() => archive && selectedWeek && view === 'weekly'
     ? buildWeeklyReview(archive, selectedWeek, now) : null, [archive, selectedWeek, view, now]);
+
+  const selectView = nextView => {
+    if (nextView === view) return;
+    lastSelections.current[view] = selection;
+    const nextSelection = lastSelections.current[nextView];
+    const retained = nextView === 'weekly' ? periods.weeks.includes(nextSelection)
+      : periods.editions.some(item => item.id === nextSelection);
+    const latest = nextView === 'weekly' ? periods.weeks[0] : periods.editions[0].id;
+    onQueryChange(reportQuery(nextView, retained ? nextSelection : latest, themeId));
+  };
 
   return <section className="research-reports" aria-labelledby="reports-title">
     <div className="report-intro">
@@ -322,30 +346,36 @@ export default function ResearchReports({ language = 'en', onCompanyResearch, no
         : t('The research archive did not pass validation.', '研究報告封存資料未通過驗證。')}</p>
       <button type="button" onClick={() => setRequest(value => value + 1)}>{t('Retry archive request', '重試載入封存資料')}</button>
     </section>}
-    {archive && !edition && <section className="report-panel">
+    {unavailable && <section className="report-panel" aria-live="polite">
+      <h2>{view === 'weekly' ? t('Linked week unavailable', '連結的週報無法取得') : t('Linked edition unavailable', '連結的報告版本無法取得')}</h2>
+      <p>{t('The report may have aged out of the archive, or the link may be incorrect.', '這份報告可能已超過保留期限，或連結有誤。')}</p>
+      <button type="button" onClick={() => onQueryChange(reportQuery(view, undefined, themeId))}>{t('Browse retained reports', '瀏覽保留的研究報告')}</button>
+    </section>}
+    {archive && !periods.editions.length && !unavailable && <section className="report-panel">
       <h2>{t('No published reports yet', '尚無已發布的研究報告')}</h2>
       <p>{t('The archive starts with the first eligible snapshot publication after reporting is enabled.', '報告功能啟用後，封存將從第一份符合資格的快照發布開始。')}</p>
       <p>{t('Insufficient recorded history for a weekly review.', '已記錄的歷史資料不足，無法產生完整週報。')}</p>
     </section>}
-    {edition && <div className="report-workspace">
+    {selection && <div className="report-workspace">
       <p>{t('Latest retained edition', '最近保留的版本')} <DateText value={periods.editions[0].generatedAt} language={language} />
         {' · '}{t('Earliest retained edition', '最早保留的版本')} <DateText value={periods.editions[periods.editions.length - 1].generatedAt} language={language} />
         {' · '}{archive.editions.length} {t('retained editions', '個保留版本')}
         {archive.trimmedEditions > 0 && <> · {archive.trimmedEditions} {t('older editions removed under retention', '個較早版本已依保留政策移除')}</>}</p>
       <div className="report-controls">
         <div className="report-view-picker" role="group" aria-label={t('Report view', '報告檢視')}>
-          <button type="button" aria-pressed={view === 'daily'} onClick={() => setView('daily')}>{t('Daily', '日報')}</button>
-          <button type="button" aria-pressed={view === 'weekly'} onClick={() => setView('weekly')}>{t('Weekly', '週報')}</button>
+          <button type="button" aria-pressed={view === 'daily'} onClick={() => selectView('daily')}>{t('Daily', '日報')}</button>
+          <button type="button" aria-pressed={view === 'weekly'} onClick={() => selectView('weekly')}>{t('Weekly', '週報')}</button>
         </div>
-        {view === 'daily' ? <label>{t('Report edition', '報告版本')}<select value={edition.id} onChange={event => setEditionId(event.target.value)}>
+        {view === 'daily' ? <label>{t('Report edition', '報告版本')}<select value={edition.id} onChange={event => onQueryChange(reportQuery(view, event.target.value, themeId))}>
           {periods.editions.map(item => <option key={item.id} value={item.id}>{item.session} · {formatDate(item.generatedAt, language)} · {item.id.slice(-8)}</option>)}
-        </select></label> : <label>{t('Week starting', '週起始日期')}<select value={selectedWeek} onChange={event => setWeek(event.target.value)}>
+        </select></label> : <label>{t('Week starting', '週起始日期')}<select value={selectedWeek} onChange={event => onQueryChange(reportQuery(view, event.target.value, themeId))}>
           {periods.weeks.map(value => <option key={value}>{value}</option>)}
         </select></label>}
-        <label>{t('Research theme', '研究主題')}<select value={themeId} onChange={event => setThemeId(event.target.value)}>
+        <label>{t('Research theme', '研究主題')}<select value={themeId} onChange={event => onQueryChange(reportQuery(view, selection, event.target.value))}>
           <option value="all">{t('All themes', '所有主題')}</option>
           {RESEARCH_THEMES.map(theme => <option key={theme.id} value={theme.id}>{t(theme.label, theme.labelZh)}</option>)}
         </select></label>
+        <span className="report-links"><a href={`#reports?${reportQuery(view, selection, themeId)}`}>{t('Link to this report', '這份報告的連結')}</a></span>
       </div>
       {view === 'daily' ? <Daily key={edition.id} {...{ edition, editions: periods.editions, themeId, language, onCompanyResearch }} />
         : review && <Weekly key={selectedWeek} {...{ review, themeId, language, onCompanyResearch }} />}

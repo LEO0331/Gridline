@@ -60,3 +60,19 @@ test('validates a directly linked calendar theme filter', () => {
   render(<App snapshot={snapshot} />);
   expect(screen.getByRole('combobox', { name: 'Research theme' })).toHaveValue('all');
 });
+
+test('selecting another Overview company updates its shareable URL without moving focus', () => {
+  window.history.pushState({}, '', '#overview?ticker=AVGO');
+  const { unmount } = render(<App snapshot={snapshot} />);
+  const oracle = screen.getByRole('button', { name: /Select ORCL/ });
+  oracle.focus();
+  fireEvent.click(oracle);
+
+  expect(window.location.hash).toBe('#overview?ticker=ORCL');
+  expect(oracle).toHaveAttribute('aria-pressed', 'true');
+  expect(oracle).toHaveFocus();
+
+  unmount();
+  render(<App snapshot={snapshot} />);
+  expect(screen.getByRole('button', { name: /Select ORCL/ })).toHaveAttribute('aria-pressed', 'true');
+});

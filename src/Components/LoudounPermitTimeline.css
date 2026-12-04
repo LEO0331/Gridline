@@ -1,0 +1,46 @@
+.loudoun-timeline {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #274258;
+  background: #081827;
+}
+
+.loudoun-timeline h2 {
+  margin: 0 0 4px;
+  color: #eef6ff;
+  font-size: 16px;
+}
+
+.loudoun-timeline p,
+.loudoun-timeline time {
+  color: #9bb1c3;
+  font-size: 12px;
+}
+
+.loudoun-timeline p {
+  margin: 0 0 12px;
+}
+
+.loudoun-timeline ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loudoun-timeline li {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 0 10px;
+  border-left: 2px solid #274258;
+}
+
+.loudoun-timeline a {
+  color: #ffb45d;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

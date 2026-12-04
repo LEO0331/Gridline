@@ -6,6 +6,7 @@ import PriceChart from '../Components/PriceChart';
 import SnapshotChanges from '../Components/SnapshotChanges';
 import SnapshotLoadState from '../Components/SnapshotLoadState';
 import EventSourceCoverage from '../Components/EventSourceCoverage';
+import LoudounPermitTimeline from '../Components/LoudounPermitTimeline';
 import ResearchBrief from '../Components/ResearchBrief';
 import DailyResearchBrief from '../Components/DailyResearchBrief';
 import ResearchCalendar, { UpcomingCatalysts } from '../Components/ResearchCalendar';
@@ -31,6 +32,7 @@ const REGIONS = [
   { name: 'Ohio', grid: 'PJM', x: 55, y: 43 },
 ];
 const ALL = 'All regions';
+const MAP_REGIONS = REGIONS.map(item => item.name);
 const ALL_EVIDENCE = 'All evidence';
 const categoryLabel = (type, zh) => zh ? CATEGORY_ZH[type] || type : type;
 const regionLabel = (region, zh) => zh ? REGION_ZH[region] || region : region;
@@ -47,11 +49,13 @@ const routeLabels = {
 const readRoute = () => {
   const [view, query = ''] = window.location.hash.replace(/^#/, '').split('?');
   const params = new URLSearchParams(query);
+  const region = params.get('region');
   return {
     view: routes[view] || 'Overview',
     calendarQuery: view === 'calendar' ? query : '',
+    reportsQuery: view === 'reports' ? query : '',
     requestedTicker: view === 'overview' && companies.some(company => company.ticker === params.get('ticker')) ? params.get('ticker') : null,
-    region: [ALL, ...REGIONS.map(item => item.name)].includes(params.get('region')) ? params.get('region') : ALL,
+    region: view === 'events' || (view === 'infrastructure' && MAP_REGIONS.includes(region)) ? region || ALL : ALL,
     filter: EVENT_TYPES.includes(params.get('filter')) ? params.get('filter') : ALL_EVIDENCE,
     archive: view === 'events' && params.get('archive') === '1',
   };
@@ -87,9 +91,14 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
   const zh = language === 'zh-TW';
   const t = (en, tw) => zh ? tw : en;
   const events = useMemo(() => infrastructureEvents(snapshot), [snapshot]);
+  const eventRegions = useMemo(() => {
+    const regions = events.map(item => item.region).filter(region => typeof region === 'string' && region && region !== ALL);
+    return [ALL, ...new Set([...MAP_REGIONS, ...regions].sort())];
+  }, [events]);
+  const eventRegion = eventRegions.includes(route.region) ? route.region : ALL;
   const hasObservations = Boolean(snapshot.observations?.length);
   useEffect(() => {
-    if (route.view === 'Overview' && route.requestedTicker === ticker && snapshotState === 'ready'
+    if (route.view === 'Overview' && route.focusCompany !== false && route.requestedTicker === ticker && snapshotState === 'ready'
       && hasObservations && focusedCompanyRoute.current !== route) {
       focusedCompanyRoute.current = route;
       focusOverviewSection('overview-company-research');
@@ -128,20 +137,25 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
   const eventCheckStale = Boolean(eventHealth?.coverageThrough && eventHealth.coverageThrough < priorEasternDate);
 
   const navigate = (view, options = {}) => {
-    const region = options.region || (view === 'Infrastructure' || view === 'Events' ? route.region : ALL);
+    const requestedRegion = options.region ?? eventRegion;
+    const validRegions = view === 'Events' ? eventRegions : view === 'Infrastructure' ? MAP_REGIONS : [];
+    const region = validRegions.includes(requestedRegion) ? requestedRegion : ALL;
     const filter = options.filter || (view === 'Events' ? route.filter : ALL_EVIDENCE);
     const archive = view === 'Events' && (options.archive ?? route.archive);
     const requestedTicker = view === 'Overview' ? options.ticker || null : null;
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(view === 'Reports' ? options.query : '');
     if (region !== ALL) params.set('region', region);
     if (filter !== ALL_EVIDENCE) params.set('filter', filter);
     if (archive) params.set('archive', '1');
     if (requestedTicker) params.set('ticker', requestedTicker);
     const query = params.toString();
     window.history.pushState({}, '', `${window.location.pathname}${window.location.search}#${view.toLowerCase()}${query ? `?${query}` : ''}`);
-    setRoute({ view, region, filter, archive, requestedTicker, calendarQuery: '' });
+    setRoute({ view, region, filter, archive, requestedTicker, focusCompany: options.focusCompany, calendarQuery: '', reportsQuery: view === 'Reports' ? query : '' });
   };
   const openCompanyResearch = symbol => navigate('Overview', { ticker: symbol });
+  const selectOverviewCompany = symbol => {
+    if (route.requestedTicker !== symbol) navigate('Overview', { ticker: symbol, focusCompany: false });
+  };
   useEffect(() => {
     const sync = () => setRoute(readRoute());
     window.addEventListener('popstate', sync);
@@ -188,7 +202,7 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
         context={overviewMarketContext}
         now={overviewNow}
         language={language}
-        onTickerChange={setTicker}
+        onTickerChange={selectOverviewCompany}
       />}
       <UpcomingCatalysts language={language} now={overviewNow} />
       {snapshotState === 'ready' && route.requestedTicker && !companyList.some(company => company.ticker === route.requestedTicker)
@@ -215,7 +229,7 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
         </div>
         {!visibleCompanies.length && <p className="company-empty">{t('No companies match these filters.', '沒有符合篩選條件的公司。')} <button onClick={resetCompanyFilters}>{t('Reset filters', '重設篩選')}</button></p>}
       </section>
-      <ResearchBrief snapshot={snapshot} ticker={ticker} region={briefRegion} regions={[ALL, ...REGIONS.map(item => item.name)]} language={language} onTickerChange={setTicker} onRegionChange={setBriefRegion} />
+      <ResearchBrief snapshot={snapshot} ticker={ticker} region={briefRegion} regions={[ALL, ...REGIONS.map(item => item.name)]} language={language} onTickerChange={selectOverviewCompany} onRegionChange={setBriefRegion} />
       <div id="overview-market-context" className="overview-evidence-target" tabIndex="-1">
         <MarketContext snapshot={snapshot} tickers={tickers} context={overviewMarketContext} ticker={ticker} language={language} />
       </div>
@@ -225,12 +239,12 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
       <section className="lens-picker" aria-label={t('Select signal lens', '選擇訊號視角')}>
         {SIGNAL_LENSES.map(option => <button key={option.id} onClick={() => setLensId(option.id)} className={lensId === option.id ? 'active-filter' : ''} aria-pressed={lensId === option.id}>{zh ? option.nameZh : option.name}</button>)}
       </section>
-      <section className="regime"><div className="regime-name"><div><p className="eyebrow">{t('SELECTED RESEARCH LENS', '所選研究視角')}</p><h2>{zh ? lens.labelZh || lens.label : lens.label}</h2><p>{zh ? lens.methodZh || lens.method : lens.method}</p>{zh && lens.originalTitle && <small>{t('Original title', '原始標題')}：{lens.originalTitle}</small>}<small>{t('Scope', '範圍')}: {zh ? lens.scopeZh || regionLabel(lens.scope, true) : lens.scope} · {t('Source date', '來源日期')}: {dateLabel(lens.observedAt)}</small></div></div><div className="regime-buttons"><select aria-label={t('Company', '公司')} value={ticker} onChange={event => setTicker(event.target.value)}>{companyGroups.map(({ category, companies: group }) => <optgroup key={category.id} label={zh ? category.labelZh : category.label}>{group.map(company => <option key={company.ticker} value={company.ticker}>{company.ticker} · {company.name}</option>)}</optgroup>)}</select>{lens.sourceUrl ? <a className="primary" href={lens.sourceUrl} target="_blank" rel="noopener noreferrer">{lens.sourceLabel ? `${zh ? lens.sourceLabelZh || lens.sourceLabel : lens.sourceLabel} ↗` : t('View source ↗', '查看來源 ↗')}</a> : <span>{t('Source unavailable', '來源未提供')}</span>}{lens.additionalSourceUrl && <a className="text" href={lens.additionalSourceUrl} target="_blank" rel="noopener noreferrer">{t('Comparison source ↗', '比較期來源 ↗')}</a>}</div></section>
+      <section className="regime"><div className="regime-name"><div><p className="eyebrow">{t('SELECTED RESEARCH LENS', '所選研究視角')}</p><h2>{zh ? lens.labelZh || lens.label : lens.label}</h2><p>{zh ? lens.methodZh || lens.method : lens.method}</p>{zh && lens.originalTitle && <small>{t('Original title', '原始標題')}：{lens.originalTitle}</small>}<small>{t('Scope', '範圍')}: {zh ? lens.scopeZh || regionLabel(lens.scope, true) : lens.scope} · {t('Source date', '來源日期')}: {dateLabel(lens.observedAt)}</small></div></div><div className="regime-buttons"><select aria-label={t('Company', '公司')} value={ticker} onChange={event => selectOverviewCompany(event.target.value)}>{companyGroups.map(({ category, companies: group }) => <optgroup key={category.id} label={zh ? category.labelZh : category.label}>{group.map(company => <option key={company.ticker} value={company.ticker}>{company.ticker} · {company.name}</option>)}</optgroup>)}</select>{lens.sourceUrl ? <a className="primary" href={lens.sourceUrl} target="_blank" rel="noopener noreferrer">{lens.sourceLabel ? `${zh ? lens.sourceLabelZh || lens.sourceLabel : lens.sourceLabel} ↗` : t('View source ↗', '查看來源 ↗')}</a> : <span>{t('Source unavailable', '來源未提供')}</span>}{lens.additionalSourceUrl && <a className="text" href={lens.additionalSourceUrl} target="_blank" rel="noopener noreferrer">{t('Comparison source ↗', '比較期來源 ↗')}</a>}</div></section>
       <section className="section"><div><p className="eyebrow">{t('VERIFIED EVENT RECORDS', '已驗證事件紀錄')}</p><h3>{t('Verified developments by category', '各類別已驗證進展')}</h3></div><button className="text" onClick={() => navigate('Events')}>{t('View events →', '查看事件 →')}</button></section>
       <section className="drivers">{EVENT_TYPES.map(type => <article key={type}><p className="label">{categoryLabel(type, zh)}</p><strong>{currentEvents.filter(item => item.category === type).length}</strong><small>{t('current verified records', '筆近期已驗證紀錄')}</small></article>)}</section>
       <section className="section company-title"><div><p className="eyebrow">{t('TRACKED MARKET PRICES', '追蹤市場價格')}</p><h2 id="overview-company-results" tabIndex="-1">{t('Latest dated closes', '最近有日期的收盤價')}</h2></div><button type="button" className="text overview-jump" onClick={() => focusOverviewSection('overview-filters-title')}>{t('Company filters ↑', '公司篩選 ↑')}</button></section>
       {visibleCompanies.length === 0 && <p className="copy">{t('Adjust the company filters to see matching cards.', '調整公司篩選條件以查看符合的公司卡片。')}</p>}
-      <section className="companies" aria-label={t('Tracked companies', '追蹤公司')}>{visibleCompanies.map(company => { const data = market[company.ticker]; return <button key={company.ticker} className={`company ${ticker === company.ticker ? 'selected-card' : ''}`} onClick={() => setTicker(company.ticker)} aria-pressed={ticker === company.ticker} aria-label={t(`Select ${company.ticker} ${company.name}`, `選擇 ${company.ticker} ${company.name}`)}><div className="company-top"><div><b>{company.ticker}</b><small>{company.name}</small></div><span className={data?.changePercent < 0 ? 'negative' : 'positive'}>{percent(data?.changePercent)}</span></div><p className="company-role">{companyCategoryLabel(company, language)}</p><p className="company-description">{zh ? company.descriptionZh || company.description : company.description}</p><strong className="price">{formatUsd(data?.close)}</strong><div className="stat"><span>{t('OBSERVED', '觀察日期')}<b>{dateLabel(data?.observedAt)}</b></span><span>{t('TREND', '趨勢')}<b>{trendLabel(data?.trend, zh)}</b></span></div><div className="gap"><span>{t('SOURCE', '來源')}</span><b>{data?.provider || t('Unavailable', '未提供')}</b></div></button>; })}</section>
+      <section className="companies" aria-label={t('Tracked companies', '追蹤公司')}>{visibleCompanies.map(company => { const data = market[company.ticker]; return <button key={company.ticker} className={`company ${ticker === company.ticker ? 'selected-card' : ''}`} onClick={() => selectOverviewCompany(company.ticker)} aria-pressed={ticker === company.ticker} aria-label={t(`Select ${company.ticker} ${company.name}`, `選擇 ${company.ticker} ${company.name}`)}><div className="company-top"><div><b>{company.ticker}</b><small>{company.name}</small></div><span className={data?.changePercent < 0 ? 'negative' : 'positive'}>{percent(data?.changePercent)}</span></div><p className="company-role">{companyCategoryLabel(company, language)}</p><p className="company-description">{zh ? company.descriptionZh || company.description : company.description}</p><strong className="price">{formatUsd(data?.close)}</strong><div className="stat"><span>{t('OBSERVED', '觀察日期')}<b>{dateLabel(data?.observedAt)}</b></span><span>{t('TREND', '趨勢')}<b>{trendLabel(data?.trend, zh)}</b></span></div><div className="gap"><span>{t('SOURCE', '來源')}</span><b>{data?.provider || t('Unavailable', '未提供')}</b></div></button>; })}</section>
       {selectedCompany && <p className="copy company-context">{selectedCompany.ticker} · {zh ? selectedCompany.subcategoryZh : selectedCompany.subcategory} · <a className="text" href={selectedCompany.sourceUrl} target="_blank" rel="noopener noreferrer">{t('Business description source ↗', '業務描述來源 ↗')}</a></p>}
       <PriceChart snapshot={snapshot} ticker={ticker} language={language} methodId={signalMethodId} />
       <div id="overview-snapshot-changes" className="overview-evidence-target" tabIndex="-1">
@@ -245,10 +259,11 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
     {route.view === 'Calendar' && <ResearchCalendar key={route.calendarQuery} language={language} now={overviewNow}
       query={route.calendarQuery} onCompanyResearch={openCompanyResearch} />}
     {route.view === 'Reports' && <Suspense fallback={<p className="copy" role="status">{t('Loading research reports…', '正在載入研究報告…')}</p>}>
-      <ResearchReports language={language} now={overviewNow} onCompanyResearch={openCompanyResearch} />
+      <ResearchReports language={language} now={overviewNow} onCompanyResearch={openCompanyResearch}
+        query={route.reportsQuery} onQueryChange={query => navigate('Reports', { query })} />
     </Suspense>}
     {route.view === 'Infrastructure' && <InfrastructureView region={route.region} events={events} navigate={navigate} zh={zh} />}
-    {route.view === 'Events' && <EventsView events={events} health={eventHealth} region={route.region} filter={route.filter} archive={route.archive} navigate={navigate} zh={zh} />}
+    {route.view === 'Events' && <EventsView events={events} health={eventHealth} region={eventRegion} regions={eventRegions} filter={route.filter} archive={route.archive} navigate={navigate} zh={zh} />}
     {route.view === 'Methodology' && <MethodologyView zh={zh} />}
     <footer><span>{t('Dated observations and explicit assumptions · No investment recommendation', '有日期的觀察資料與明示假設 · 非投資建議')}</span><span>{t('Inspect each source and calculation before use.', '使用前請檢視每項來源與計算。')}</span></footer>
     </div>
@@ -330,9 +345,15 @@ const EVENT_SUMMARY_ZH = {
   'https://investor.oracle.com/investor-news/news-details/2026/Oracle-Announces-Q1-Results-Driven-by-Triple-Digit-Growth-in-Cloud-Infrastructure-Revenues/default.aspx': 'Oracle 公布季度業績，內容包括資本支出及新增資料中心容量交付。',
 };
 
-function EventsView({ events, health, region, filter, archive, navigate, zh }) {
+function EventsView({ events, health, region, regions, filter, archive, navigate, zh }) {
   const t = (en, tw) => zh ? tw : en;
-  const list = events.filter(item => (archive ? item.archived : !item.archived) && (region === ALL || item.region === region) && (filter === ALL_EVIDENCE || item.category === filter));
+  const matching = events.filter(item => (region === ALL || item.region === region) && (filter === ALL_EVIDENCE || item.category === filter));
+  const recent = matching.filter(item => !item.archived);
+  const archived = matching.filter(item => item.archived);
+  const list = archive ? archived : recent;
+  const regionSelect = useRef(null);
+  const archiveButton = useRef(null);
+  const showArchive = () => navigate('Events', { archive: true });
   const status = !health ? t('No source check recorded', '尚無來源檢查紀錄')
     : health.status === 'ok' ? t('Configured sources checked', '已檢查設定來源')
       : health.status === 'partial' ? t('Limited source review', '部分來源已檢查')
@@ -350,18 +371,41 @@ function EventsView({ events, health, region, filter, archive, navigate, zh }) {
       {health.coverage.excludedCount > 0 && <details><summary>{t(`Review excluded candidates (${health.coverage.excludedCount})`, `查看排除的候選紀錄（${health.coverage.excludedCount}）`)}</summary><ul>{(health.coverage.excluded || []).map((item, index) => <li key={`${item.title}-${index}`}><strong>{item.title || t('Untitled candidate', '未命名候選紀錄')}</strong> · {zh ? exclusionReasonZh(item.reason) : item.reason}{item.url && <a href={item.url} target="_blank" rel="noopener noreferrer"> · {t('Unverified link ↗', '未驗證連結 ↗')}</a>}</li>)}</ul>{health.coverage.excludedOmittedCount > 0 && <p>{t(`${health.coverage.excludedOmittedCount} additional excluded candidates are not listed here.`, `另有 ${health.coverage.excludedOmittedCount} 筆排除的候選紀錄未列於此。`)}</p>}</details>}
     </section>}
     {zh && <p className="copy">中文標題供快速閱讀；原始標題及連結保留供核對。</p>}
-    <div className="event-toolbar"><div>
-      <button onClick={() => navigate('Events', { archive: false })} className={!archive ? 'active-filter' : ''} aria-pressed={!archive}>{t('Recent', '近期')}</button>
-      <button onClick={() => navigate('Events', { archive: true })} className={archive ? 'active-filter' : ''} aria-pressed={archive}>{t('Archive', '封存')}</button>
-      <button onClick={() => navigate('Events', { region, filter: ALL_EVIDENCE })} className={filter === ALL_EVIDENCE ? 'active-filter' : ''} aria-pressed={filter === ALL_EVIDENCE}>{t('All categories', '所有類別')}</button>
-      {EVENT_TYPES.map(type => <button key={type} onClick={() => navigate('Events', { region, filter: type })} className={filter === type ? 'active-filter' : ''} aria-pressed={filter === type}>{categoryLabel(type, zh)}</button>)}
-    </div><span>{list.length} {t('records', '筆紀錄')}</span></div>
+    <div className="event-toolbar">
+      <div className="event-region-filter">
+        <label>
+          {t('Region', '區域')}
+          <select ref={regionSelect} value={region} onChange={event => navigate('Events', { region: event.target.value })}>
+            {regions.map(name => <option key={name} value={name}>{regionLabel(name, zh)}</option>)}
+          </select>
+        </label>
+        {region !== ALL && <button className="text" onClick={() => {
+          navigate('Events', { region: ALL });
+          regionSelect.current?.focus();
+        }}>{t('Clear region', '清除區域篩選')}</button>}
+      </div>
+      <div role="group" aria-label={t('Event publication period', '事件發布期間')}>
+        <button onClick={() => navigate('Events', { archive: false })} className={!archive ? 'active-filter' : ''} aria-pressed={!archive}>{t('Recent', '近期')} ({recent.length})</button>
+        <button ref={archiveButton} onClick={showArchive} className={archive ? 'active-filter' : ''} aria-pressed={archive}>{t('Archive', '封存')} ({archived.length})</button>
+      </div>
+      <div role="group" aria-label={t('Event categories', '事件類別')}>
+        <button onClick={() => navigate('Events', { filter: ALL_EVIDENCE })} className={filter === ALL_EVIDENCE ? 'active-filter' : ''} aria-pressed={filter === ALL_EVIDENCE}>{t('All categories', '所有類別')}</button>
+        {EVENT_TYPES.map(type => <button key={type} onClick={() => navigate('Events', { filter: type })} className={filter === type ? 'active-filter' : ''} aria-pressed={filter === type}>{categoryLabel(type, zh)}</button>)}
+      </div>
+    </div>
     {health?.status === 'degraded' && <p className="event-source-warning">{t('The latest refresh was incomplete. Previously verified records remain visible.', '最新來源更新未完成；先前已驗證紀錄仍可查看。')}</p>}
+    <LoudounPermitTimeline events={events} region={region} filter={filter} zh={zh} />
     <div className="event-table">{list.length ? list.map(item => <article key={item.id}>
       <span className="impact neutral">•</span>
       <div><p className="eyebrow">{categoryLabel(item.category, zh)} · {dateLabel(item.publishedAt)} · {regionLabel(item.region, zh)}</p><h3>{eventTitle(item, zh ? 'zh-TW' : 'en')}</h3>{zh && <small className="source-language">原始標題：{item.title}</small>}{(zh ? EVENT_SUMMARY_ZH[item.url] : item.summary) && <p>{zh ? EVENT_SUMMARY_ZH[item.url] : item.summary}</p>}</div>
       <div className="event-meta"><b>{t('ORIGINAL SOURCE', '原始資料來源')}</b><span>{item.source}</span><span>{t('Last verified', '最近驗證')}：{dateLabel(item.retrievedAt)}</span><a className="text" href={item.url} target="_blank" rel="noopener noreferrer">{t('Open record ↗', '開啟原始紀錄 ↗')}</a></div>
-    </article>) : <p className="event-empty">{t('No verified records match this view.', '目前沒有符合條件的已驗證紀錄。')}</p>}</div>
+    </article>) : !archive && archived.length ? <div className="event-empty">
+      <p>{t('No recent records match these filters.', '目前沒有符合這些篩選條件的近期紀錄。')}</p>
+      <button className="text" onClick={() => {
+        showArchive();
+        archiveButton.current?.focus();
+      }}>{t('View archived records', '查看封存紀錄')}</button>
+    </div> : <p className="event-empty">{t('No verified records match this view.', '目前沒有符合條件的已驗證紀錄。')}</p>}</div>
   </section>;
 }
 
