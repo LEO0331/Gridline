@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const candidates = require('./event-candidates.json');
 const { ingestEvents, parsePjmFeed, validCandidate, pageMatchesTitle, pageSupportsEvidence, PJM_FEED } = require('./event-ingestion');
-const { PROVIDERS } = require('./event-discovery');
+const { ACTIVE_PROVIDERS, PROVIDERS, canonicalUrl } = require('./event-discovery');
 
 const articleUrl = 'https://insidelines.pjm.com/pjm-updates-large-load-interconnection/';
 const feed = `<rss><channel><item><title>PJM Updates Large Load Interconnection Process</title><link>${articleUrl}</link><pubDate>Tue, 22 Sep 2026 14:00:00 GMT</pubDate></item><item><title>PJM Names New Executive</title><link>https://insidelines.pjm.com/executive/</link><pubDate>Tue, 22 Sep 2026 14:00:00 GMT</pubDate></item></channel></rss>`;
@@ -24,8 +24,13 @@ test('event admission rejects generic and mismatched links', () => {
 });
 
 test('curated candidates carry specific primary-source URLs and publication dates', () => {
-  assert.equal(candidates.length, 3);
-  for (const item of candidates) assert.equal(validCandidate(item, new Date('2026-09-23T00:00:00Z')), true);
+  const now = new Date();
+  const canonicalUrls = candidates.map(item => canonicalUrl(item.url));
+  assert.equal(new Set(canonicalUrls).size, candidates.length);
+  for (const item of candidates) {
+    assert.ok(ACTIVE_PROVIDERS.includes(item.source), item.url);
+    assert.ok(validCandidate(item, now), item.url);
+  }
 });
 
 test('active event candidates exclude the inaccessible Oracle earnings page', () => {

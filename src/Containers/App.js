@@ -321,6 +321,12 @@ function InfrastructureView({ region, events, navigate, zh }) {
 const EVENT_SUMMARY_ZH = {
   'https://www.loudoun.gov/m/newsflash/home/detail/10874': '郡議會同意日後審議一項決議案；若獲通過，部分資料中心與變電站申請的最終決議可能暫緩最多一年。',
   'https://www.loudoun.gov/m/newsflash/Home/Detail/10876': '郡議會表達反對擬議輸電線路，並否決杜勒斯機場附近變電站的土地使用申請。',
+  'https://www.loudoun.gov/m/newsflash/home/detail/10993': '勞登郡表示，董事會於 11 月 17 日表決，將部分資料中心與變電站申請的審議暫停最多 12 個月。',
+  'https://www.oracle.com/news/announcement/oracle-statement-2026-11-20/': 'Oracle 表示，Abilene 資料中心園區接近完工，Shackelford 園區已取得所需許可。',
+  'https://www.oracle.com/news/announcement/blog/project-jupiter-proposes-increase-to-the-community-benefits-package-agreement-2026-12-01/': 'Oracle 表示，新墨西哥州 Project Jupiter 整座園區的供電仍須取得州與地方政府核准。擬議的額外電費抵減及其他社區補助，取決於計畫能否回到原訂交付時程。',
+  'https://gov.texas.gov/news/post/governor-abbott-directs-twdb-to-penalize-data-center-reporting-failures': '德州州長要求水資源發展委員會對資料中心等用水大戶執行用水申報規定。逾期未提交調查表可能影響部分用水許可的申請資格。',
+  'https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit': '德州州長要求州內電網主管機構，先完成對申請接入 ERCOT 電網的資料中心稽核，計畫方可繼續推進。',
+  'https://gov.texas.gov/news/post/east-texas-data-center-withdraws-after-falling-short-of-governor-abbotts-standards': '德州州長辦公室表示，Diode 已撤回在亨德森郡 Cedar Creek Lake 附近興建資料中心的計畫。',
   'https://investor.oracle.com/investor-news/news-details/2026/Oracle-Announces-Q1-Results-Driven-by-Triple-Digit-Growth-in-Cloud-Infrastructure-Revenues/default.aspx': 'Oracle 公布季度業績，內容包括資本支出及新增資料中心容量交付。',
 };
 
