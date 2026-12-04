@@ -53,6 +53,7 @@ const readRoute = () => {
     requestedTicker: view === 'overview' && companies.some(company => company.ticker === params.get('ticker')) ? params.get('ticker') : null,
     region: [ALL, ...REGIONS.map(item => item.name)].includes(params.get('region')) ? params.get('region') : ALL,
     filter: EVENT_TYPES.includes(params.get('filter')) ? params.get('filter') : ALL_EVIDENCE,
+    archive: view === 'events' && params.get('archive') === '1',
   };
 };
 const dateLabel = value => value ? String(value).slice(0, 10) : '—';
@@ -129,14 +130,16 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
   const navigate = (view, options = {}) => {
     const region = options.region || (view === 'Infrastructure' || view === 'Events' ? route.region : ALL);
     const filter = options.filter || (view === 'Events' ? route.filter : ALL_EVIDENCE);
+    const archive = view === 'Events' && (options.archive ?? route.archive);
     const requestedTicker = view === 'Overview' ? options.ticker || null : null;
     const params = new URLSearchParams();
     if (region !== ALL) params.set('region', region);
     if (filter !== ALL_EVIDENCE) params.set('filter', filter);
+    if (archive) params.set('archive', '1');
     if (requestedTicker) params.set('ticker', requestedTicker);
     const query = params.toString();
     window.history.pushState({}, '', `${window.location.pathname}${window.location.search}#${view.toLowerCase()}${query ? `?${query}` : ''}`);
-    setRoute({ view, region, filter, requestedTicker, calendarQuery: '' });
+    setRoute({ view, region, filter, archive, requestedTicker, calendarQuery: '' });
   };
   const openCompanyResearch = symbol => navigate('Overview', { ticker: symbol });
   useEffect(() => {
@@ -245,7 +248,7 @@ export default function App({ snapshot = {}, snapshotState = 'ready', onRetrySna
       <ResearchReports language={language} now={overviewNow} onCompanyResearch={openCompanyResearch} />
     </Suspense>}
     {route.view === 'Infrastructure' && <InfrastructureView region={route.region} events={events} navigate={navigate} zh={zh} />}
-    {route.view === 'Events' && <EventsView events={events} health={eventHealth} region={route.region} filter={route.filter} navigate={navigate} zh={zh} />}
+    {route.view === 'Events' && <EventsView events={events} health={eventHealth} region={route.region} filter={route.filter} archive={route.archive} navigate={navigate} zh={zh} />}
     {route.view === 'Methodology' && <MethodologyView zh={zh} />}
     <footer><span>{t('Dated observations and explicit assumptions · No investment recommendation', '有日期的觀察資料與明示假設 · 非投資建議')}</span><span>{t('Inspect each source and calculation before use.', '使用前請檢視每項來源與計算。')}</span></footer>
     </div>
@@ -256,7 +259,63 @@ function InfrastructureView({ region, events, navigate, zh }) {
   const t = (en, tw) => zh ? tw : en;
   const selected = REGIONS.find(item => item.name === region);
   const records = events.filter(item => region === ALL || item.region === region);
-  return <section className="view-page"><p className="eyebrow">{t('INFRASTRUCTURE / VERIFIED REGIONAL RECORDS', '基礎設施 / 已驗證區域紀錄')}</p><h1>{t('Regional developments', '各區域進展，')}<br/><em>{t('with original records.', '附上原始紀錄。')}</em></h1><p className="copy">{t('Select a region to review its verified developments. Capacity and delivery figures remain unavailable until documented by a dated primary source.', '選擇區域以檢視已驗證進展。容量與交付數值在具日期的第一手資料支持前不顯示。')}</p><div className="infrastructure-grid"><article className="map-panel"><div className="panel-title"><div><p className="eyebrow">{t('REGION NAVIGATION', '區域導覽')}</p><h3>{t('Tracked locations', '追蹤地點')}</h3></div><button className="text reset-regions" aria-pressed={region === ALL} onClick={() => navigate('Infrastructure', { region: ALL })}>{t('All regions', '所有區域')}</button></div><div className="usa-map">{REGIONS.map(item => <button key={item.name} aria-label={`${t('Select', '選擇')} ${regionLabel(item.name, zh)}`} aria-pressed={region === item.name} onClick={() => navigate('Infrastructure', { region: item.name })} className={`map-dot ${region === item.name ? 'active-dot' : ''}`} style={{ left: `${item.x}%`, top: `${item.y}%` }}><i /><span>{regionLabel(item.name, zh)}</span></button>)}</div></article><article className="region-detail"><p className="eyebrow">{t('SELECTED REGION', '所選區域')}</p><h2>{selected ? regionLabel(selected.name, zh) : t('All regions', '所有區域')} <em>/ {selected?.grid || 'US'}</em></h2><p>{t('Verified source records in the selected geography.', '所選地區通過驗證的來源紀錄。')}</p><div className="metric-stack"><div><span>{t('CURRENT RECORDS', '近期紀錄')}</span><b>{records.filter(item => !item.archived).length}</b></div><div><span>{t('ARCHIVED RECORDS', '封存紀錄')}</span><b>{records.filter(item => item.archived).length}</b></div></div><button className="primary" onClick={() => navigate('Events', { region })}>{t('Inspect regional records →', '檢視區域紀錄 →')}</button></article></div></section>;
+  const recent = records.filter(item => !item.archived);
+  const preview = (recent.length ? recent : records).slice(0, 3);
+
+  return <section className="view-page">
+    <p className="eyebrow">{t('INFRASTRUCTURE / VERIFIED REGIONAL RECORDS', '基礎設施 / 已驗證區域紀錄')}</p>
+    <h1>{t('Regional developments', '各區域進展，')}<br/><em>{t('with original records.', '附上原始紀錄。')}</em></h1>
+    <p className="copy">{t('Select a map pin to see verified events for that region.', '選擇地圖標記以查看該區域的已驗證事件。')}</p>
+    <div className="infrastructure-grid">
+      <article className="map-panel">
+        <div className="panel-title">
+          <div><p className="eyebrow">{t('REGION NAVIGATION', '區域導覽')}</p><h3>{t('Tracked locations', '追蹤地點')}</h3></div>
+          <button className="text reset-regions" aria-controls="regional-records" aria-pressed={region === ALL} onClick={() => navigate('Infrastructure', { region: ALL })}>{t('All regions', '所有區域')}</button>
+        </div>
+        <div className="usa-map">
+          {REGIONS.map(item => {
+            const label = regionLabel(item.name, zh);
+            const count = events.filter(event => event.region === item.name).length;
+            return <button
+              key={item.name}
+              aria-label={t(`Select ${label}, ${count} verified ${count === 1 ? 'record' : 'records'}`, `選擇 ${label}，${count} 筆已驗證紀錄`)}
+              aria-controls="regional-records"
+              aria-pressed={region === item.name}
+              onClick={() => navigate('Infrastructure', { region: item.name })}
+              className={`map-dot ${region === item.name ? 'active-dot' : ''}`}
+              style={{ left: `${item.x}%`, top: `${item.y}%` }}
+            >
+              <i aria-hidden="true" />
+              <span className="map-dot-label">{label} <b>{count}</b></span>
+            </button>;
+          })}
+        </div>
+      </article>
+      <article className="region-detail" id="regional-records" aria-labelledby="regional-records-title">
+        <p className="eyebrow">{t('SELECTED REGION', '所選區域')}</p>
+        <h2 id="regional-records-title">{selected ? regionLabel(selected.name, zh) : t('All regions', '所有區域')} <em>/ {selected?.grid || 'US'}</em></h2>
+        <div aria-live="polite">
+          <div className="metric-stack">
+            <div><span>{t('CURRENT RECORDS', '近期紀錄')}</span><b>{recent.length}</b></div>
+            <div><span>{t('ARCHIVED RECORDS', '封存紀錄')}</span><b>{records.length - recent.length}</b></div>
+          </div>
+          {preview.length ? <ul className="regional-events">
+            {preview.map(item => <li key={item.url}>
+              <div className="regional-event-meta">
+                <time dateTime={item.publishedAt}>{dateLabel(item.publishedAt)}</time>
+                <span>{categoryLabel(item.category, zh)}</span>
+                {item.archived && <span className="regional-event-archive">{t('Archived', '已封存')}</span>}
+              </div>
+              <a href={item.url} target="_blank" rel="noopener noreferrer">{eventTitle(item, zh ? 'zh-TW' : 'en')}</a>
+            </li>)}
+          </ul> : <p className="regional-events-empty">{selected ? t('No verified events for this region.', '此區域目前沒有已驗證事件。') : t('No verified events available.', '目前沒有已驗證事件。')}</p>}
+        </div>
+        <button className="primary" onClick={() => navigate('Events', { region, filter: ALL_EVIDENCE, archive: records.length > 0 && recent.length === 0 })}>
+          {selected ? t('View all regional events', '查看此區域的所有事件') : t('View all events', '查看所有事件')} <span aria-hidden="true">→</span>
+        </button>
+      </article>
+    </div>
+  </section>;
 }
 
 const EVENT_SUMMARY_ZH = {
@@ -265,8 +324,7 @@ const EVENT_SUMMARY_ZH = {
   'https://investor.oracle.com/investor-news/news-details/2026/Oracle-Announces-Q1-Results-Driven-by-Triple-Digit-Growth-in-Cloud-Infrastructure-Revenues/default.aspx': 'Oracle 公布季度業績，內容包括資本支出及新增資料中心容量交付。',
 };
 
-function EventsView({ events, health, region, filter, navigate, zh }) {
-  const [archive, setArchive] = useState(false);
+function EventsView({ events, health, region, filter, archive, navigate, zh }) {
   const t = (en, tw) => zh ? tw : en;
   const list = events.filter(item => (archive ? item.archived : !item.archived) && (region === ALL || item.region === region) && (filter === ALL_EVIDENCE || item.category === filter));
   const status = !health ? t('No source check recorded', '尚無來源檢查紀錄')
@@ -287,8 +345,8 @@ function EventsView({ events, health, region, filter, navigate, zh }) {
     </section>}
     {zh && <p className="copy">中文標題供快速閱讀；原始標題及連結保留供核對。</p>}
     <div className="event-toolbar"><div>
-      <button onClick={() => setArchive(false)} className={!archive ? 'active-filter' : ''} aria-pressed={!archive}>{t('Recent', '近期')}</button>
-      <button onClick={() => setArchive(true)} className={archive ? 'active-filter' : ''} aria-pressed={archive}>{t('Archive', '封存')}</button>
+      <button onClick={() => navigate('Events', { archive: false })} className={!archive ? 'active-filter' : ''} aria-pressed={!archive}>{t('Recent', '近期')}</button>
+      <button onClick={() => navigate('Events', { archive: true })} className={archive ? 'active-filter' : ''} aria-pressed={archive}>{t('Archive', '封存')}</button>
       <button onClick={() => navigate('Events', { region, filter: ALL_EVIDENCE })} className={filter === ALL_EVIDENCE ? 'active-filter' : ''} aria-pressed={filter === ALL_EVIDENCE}>{t('All categories', '所有類別')}</button>
       {EVENT_TYPES.map(type => <button key={type} onClick={() => navigate('Events', { region, filter: type })} className={filter === type ? 'active-filter' : ''} aria-pressed={filter === type}>{categoryLabel(type, zh)}</button>)}
     </div><span>{list.length} {t('records', '筆紀錄')}</span></div>

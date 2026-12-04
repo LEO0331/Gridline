@@ -224,6 +224,63 @@ test('Chinese milestone shows a translated headline, translated region and origi
   expect(screen.getByText('最近驗證：2026-09-20')).toBeInTheDocument();
 });
 
+test('infrastructure pins preview regional source records and open the matching event list', () => {
+  const record = (region, title, daysAgo, category = 'PERMIT') => {
+    const publishedAt = new Date(Date.now() - daysAgo * 86400000).toISOString();
+    return {
+      id: title,
+      source: 'events',
+      type: 'infrastructureEvent',
+      retrievedAt: publishedAt,
+      value: {
+        title, publishedAt, category, region, source: 'Fixture',
+        url: `https://example.com/records/${encodeURIComponent(title)}`,
+      },
+    };
+  };
+  const latestVirginiaRecord = record('Northern Virginia', 'County issues a permit', 1);
+  const archivedTexasRecord = record('Texas', 'Texas publishes a grid study', 45, 'GRID');
+  window.history.pushState({}, '', '#infrastructure');
+  render(<App snapshot={{ ...snapshot, observations: [
+    ...snapshot.observations,
+    record('Northern Virginia', 'County schedules a hearing', 4),
+    record('Northern Virginia', 'County publishes draft findings', 3),
+    archivedTexasRecord,
+    record('Ohio', 'Ohio reports a power milestone', 47, 'POWER'),
+    latestVirginiaRecord,
+    record('Northern Virginia', 'County publishes final findings', 2),
+  ] }} />);
+
+  const virginiaPin = screen.getByRole('button', { name: 'Select Northern Virginia, 4 verified records' });
+  const texasPin = screen.getByRole('button', { name: 'Select Texas, 1 verified record' });
+  const arizonaPin = screen.getByRole('button', { name: 'Select Arizona, 0 verified records' });
+  expect(virginiaPin).toHaveTextContent('4');
+  expect(virginiaPin).toHaveAttribute('aria-pressed', 'false');
+
+  fireEvent.click(virginiaPin);
+  expect(virginiaPin).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('link', { name: /County issues a permit/ })).toHaveAttribute('href', latestVirginiaRecord.value.url);
+  expect(screen.getByRole('link', { name: /County publishes final findings/ })).toBeVisible();
+  expect(screen.getByRole('link', { name: /County publishes draft findings/ })).toBeVisible();
+  expect(screen.queryByRole('link', { name: /County schedules a hearing/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Texas publishes a grid study/ })).not.toBeInTheDocument();
+
+  fireEvent.click(arizonaPin);
+  expect(screen.getByText('No verified events for this region.')).toBeVisible();
+  expect(virginiaPin).toHaveAttribute('aria-pressed', 'false');
+
+  fireEvent.click(texasPin);
+  expect(texasPin).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('link', { name: /Texas publishes a grid study/ })).toHaveAttribute('href', archivedTexasRecord.value.url);
+  expect(screen.getByText('Archived')).toBeVisible();
+
+  fireEvent.click(screen.getByRole('button', { name: /View all regional events/ }));
+  expect(new URLSearchParams(window.location.hash.split('?')[1]).get('region')).toBe('Texas');
+  expect(screen.getByRole('button', { name: 'Archive' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('heading', { name: 'Texas publishes a grid study' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Ohio reports a power milestone' })).not.toBeInTheDocument();
+});
+
 test('Events page exposes configured source scope and excluded candidates', () => {
   window.history.pushState({}, '', '#events');
   const withCoverage = { ...snapshot, sourceHealth: { ...snapshot.sourceHealth, events: {
