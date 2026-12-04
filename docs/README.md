@@ -1,6 +1,6 @@
 # Documentation index
 
-The navigation, Research Calendar, Research Reports, and workflow descriptions were checked against `main` on **2026-11-11**. At that review the repository defined **seven** workflow files, including weekly calendar synchronization. Other guides retain their own dated verification histories; documentation updates do not constitute new financial-source or security audits.
+The research navigation, event sources, report links, and publishing workflows were reviewed against the repository on **2026-12-04**. Dated source checks, dependency reviews, and acceptance runs remain linked in their respective guides.
 
 ## Setup and operations
 
@@ -30,14 +30,14 @@ The navigation, Research Calendar, Research Reports, and workflow descriptions w
 | Official schedules, review dates and calendar navigation | [Research Catalyst Calendar](research-calendar.md) |
 | Weekly calendar synchronization and source review | [Calendar automation](calendar-automation.md) |
 | Theme selection, market comparisons and reported financial evidence | [Thematic Research](thematic-research.md) |
-| Point-in-time editions, weekly reviews and report retention | [Research Reports](research-reports.md) |
+| Daily editions, weekly reviews, shareable links and retention | [Research Reports](research-reports.md) |
 | Financial definitions, legitimate gaps and issuer news | [Company research](company-research-coverage.md) |
 | Active sources and remaining connector work | [Data-source plan](data-source-plan.md) |
 | Bounded primary-source infrastructure discovery | [Event discovery](event-discovery.md) |
 | Publisher activation and pause decisions | [Source decisions](event-source-decisions.md) |
 | Observation identity, source lineage and dates | [Data provenance](data-provenance.md) |
 | Three reviewed company/facility/grid records | [Relationship register](relationship-evidence.md) |
-| Regional evidence boundaries | [Infrastructure regions](infrastructure-region-focus.md) |
+| Interactive map, Events filters, archive and Loudoun timeline | [Infrastructure regions](infrastructure-region-focus.md) |
 
 ## Methods, persistence and user experience
 

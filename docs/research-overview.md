@@ -1,6 +1,6 @@
 # Overview research workflow
 
-Start with the After-Market Research Brief for dated market evidence, recorded snapshot changes and gaps in source coverage. Use the theme, category and search controls to find company cards. Selecting a card or opening company research from the brief updates the company used by the four evidence lanes, Market Context, Company Research, signals and price chart. Filtering only changes the displayed cards. The matching-card and evidence controls move focus to the existing section and preserve the current Overview URL. Data Health opens at `#health`.
+Start with the After-Market Research Brief for dated market evidence, recorded snapshot changes and gaps in source coverage. Use the theme, category and search controls to find company cards. Selecting a card or opening company research from the brief updates the company used by the four evidence lanes, Market Context, Company Research, signals and price chart. The company selection updates the Overview URL, for example `#overview?ticker=ORCL`, so a link reopens the selected company. Changing the company on Overview keeps focus on the current control. The matching-card and evidence shortcuts move focus to the corresponding section. Filtering changes the displayed cards. Data Health opens at `#health`.
 
 ## Brief inputs and rules
 
@@ -21,11 +21,11 @@ These navigation groups intersect with the canonical category and ticker/name se
 | Networking & AI Hardware | 網路與 AI 硬體 | AVGO, ANET |
 | Power, Cooling & Grid Infrastructure | 電力、冷卻與電網基礎設施 | VRT, ETN, PWR, GEV, CEG, BE |
 
-The dated-event and company-development models, the NYSE session helper and the shared company selection are extension points for a future catalyst calendar.
+Use the upcoming catalyst preview to open the [Research Calendar](research-calendar.md). The Overview event ledger links recent verified infrastructure records to their original sources. For regional and archived records, use the [Events and Infrastructure views](infrastructure-region-focus.md).
 
 ## 繁體中文
 
-從「盤後研究簡報」查看美股交易日、前後快照的變化及來源缺口。用主題、類別和搜尋篩選公司卡片。從卡片或簡報選擇公司後，四面向證據摘要、市場背景、公司研究、訊號與價格圖表會使用同一家公司。篩選只改變顯示的卡片，清除篩選會恢復所有已啟用的公司。上表主題只供研究導覽，並不代表營收歸屬或專案與電網之間的關係。
+從「盤後研究簡報」查看美股交易日、前後快照的變化及來源缺口。用主題、類別和搜尋篩選公司卡片。從卡片或簡報選擇公司後，四面向證據摘要、市場背景、公司研究、訊號與價格圖表會使用同一家公司。網址會同步記住所選公司，分享連結後即可再次開啟該公司的研究內容。在總覽切換公司時，鍵盤焦點留在目前的控制項。篩選只改變顯示的卡片，清除篩選會恢復所有已啟用的公司。上表主題只供研究導覽，並不代表營收歸屬或專案與電網之間的關係。
 
 美股觀察日期沿用既有 NYSE 交易日曆及紐約時間下午 4:15 的更新緩衝。快照發布時間與交易日分開顯示；快照比較可能涵蓋多個交易日，也可能沒有跨日。收盤價即使相同，觀察日期仍可能更新。簡報標示較早的保留資料、缺少的收盤價、比較基準不足及部分或降級的來源涵蓋。公司與基礎設施紀錄附上原始連結與發布日期；新增至快照的紀錄可能早已發布。
 

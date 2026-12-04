@@ -2,7 +2,11 @@
 
 This log records changes to the **active candidate list**, separate from the historical event observations and source-check history. Removing a candidate stops future checks of that URL; it does not erase past snapshots.
 
-The entries below are dated decisions, not independent current-health reports. The active regional providers remain Loudoun County News, Oracle corporate news and Texas Governor; PJM, ERCOT and Oracle investor-news discovery remain paused. Company research now checks issuer-bound SEC release exhibits separately, which does not reactivate those regional-event endpoints. Consult [event discovery](event-discovery.md), the published source-health timestamps and [company research coverage](company-research-coverage.md) for present behavior and limits.
+The entries record decisions at the time they were made. The active regional providers are Loudoun County News, Oracle corporate news, and Texas Governor. PJM, ERCOT, and Oracle investor-news discovery remain paused. Company research checks issuer-bound SEC release exhibits separately. Consult the published source-health timestamps for current access. [Event discovery](event-discovery.md) · [Company research coverage](company-research-coverage.md)
+
+## December 4, 2026 — expand curated coverage from active publishers
+
+The candidate list added six primary-source records covering Loudoun’s November vote, Oracle’s Texas campus update and New Mexico Project Jupiter statement, and three Texas Governor records on data center audits, water-use reporting, and a project withdrawal. The GitHub Actions runner verified all ten candidates it checked across the three active sources, including these six curated additions. The diagnostic records source access and verification at its run time. Snapshot publication uses the daily ingestion workflow. [GitHub Actions access report](https://github.com/LEO0331/Gridline/actions/runs/47283376747)
 
 ## October 5, 2026 — admit Texas Governor after runner verification
 

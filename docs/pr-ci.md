@@ -11,7 +11,7 @@ Blocking checks:
 
 A separate **Dependency security gate** job requires the successful fresh build/exposure artifact from the same workflow run. It runs `npm run security:audit -- dependency-exposure.json`, querying the complete current registry audit without another dependency installation.
 
-The job remains blocking. The repository owner authorized one exact, expiring `braces` advisory exception after exposure review; it expires 2026-11-11 at 00:00 Asia/Taipei. Changed or unknown high findings, any critical findings, expired exceptions, stale/missing exposure proof and failed audit requests block. Successful accepted-risk checks do not mean a clean raw audit. See [security policy](security-exception-policy.md) and [dependency maintenance](dependency-maintenance.md). Keep npm 10 aligned with the Node 22 runner when regenerating the lockfile.
+The job remains blocking and the current policy contains no active exceptions. Unapproved high findings, any critical findings, invalid audit results and failed exposure checks block. For blocked findings, the job summary lists the originating advisories so maintainers can identify the package to update. Keep npm 10 aligned with the Node 22 runner when regenerating the lockfile. [Security policy](security-exception-policy.md) · [Dependency maintenance](dependency-maintenance.md)
 
 `npm run verify` reproduces the code-test/build sequence locally. It does not contact external providers and does not require the committed public snapshot to be demo-ready.
 

@@ -4,7 +4,7 @@
 
 Gridline 將**資料更新**與**網站部署**分開處理。
 
-1. `Refresh daily dashboard snapshot` 排程於每日台北時間 06:17（前一日 `22:17 UTC`）啟動，也可用 `workflow_dispatch` 手動選擇 `all` 或 `company-coverage`。GitHub 排程可能延遲，請以快照內的 `generatedAt` 為準。
+1. `Refresh daily dashboard snapshot` 的主要更新排程為每日 12:17 UTC（台北時間 20:17）。必要時，股價補抓排程在 15:17 UTC（台北時間 23:17）與 18:17 UTC（台北時間隔日 02:17）執行。也可用 `workflow_dispatch` 手動選擇 `all` 或 `company-coverage`。GitHub 排程可能延遲，快照內的 `generatedAt` 記錄實際產生時間。
 2. Node 22 工作直接執行 `scripts/publish-snapshot.js`，不安裝前端相依套件。發布程式呼叫快照產生器，依序更新已設定的來源並採有限重試。只重試可重試的失敗 ticker；被拒絕的公司來源進入冷卻期，不由外層反覆重試。事件來源使用自己的有限重試政策。
 3. 股價歷史會逐一檢查每個 ticker。Stooq 是示範用主要來源，Yahoo Finance chart 資料作為備援。空資料、過舊、筆數不足或 ticker 涵蓋不完整都視為 `degraded`，不會當成成功。週末及休市日只有在每個追蹤 ticker 都已有至少 60 筆有效且有來源的收盤價，並包含最新應有 NYSE 交易日時，才跳過價格請求；否則會補抓。最新應有收盤日的準備度 gate 不會放寬。
 4. 成功 ticker 的結果會取代其對應來源的觀察值；降級 ticker／來源保留上次成功資料，避免空結果把歷史洗掉。逐次發現的基礎設施事件及公司公告即使檢查成功仍會累積保留，來源游標與先前驗證日期也會保留。
@@ -16,7 +16,7 @@ Gridline 將**資料更新**與**網站部署**分開處理。
 
 無論更新成功或失敗，都會產生工作摘要，揭露來源／ticker 涵蓋、保留證據、缺少財務欄位分類及新鮮度警示。收集失敗時會明確標示摘要可能描述的是先前已發布快照。發布保護及排程詳見 [Actions 維運說明](actions-maintenance.md)。
 
-上傳部署 artifact 前，Pages 也會驗證新的 production source maps／執行期依賴路徑，並套用[安全例外政策](security-exception-policy.md)。唯一接受的 `braces` 風險於台北時間 2026-11-11 00:00 到期；新的／已變更的高風險弱點、任何嚴重弱點、無效稽核結果或過期／缺少的證據都會阻擋發布。僅更新快照的 dispatch 不會略過這些檢查。
+上傳部署產出檔案前，Pages 會驗證最新正式建置的 source maps 與執行期依賴路徑，並依政策檢查弱點。目前沒有有效的例外。高風險或嚴重弱點、無效的稽核結果，以及缺少或無效的驗證資料，都會阻擋應用程式與僅更新快照的部署。[相依套件安全政策](security-exception-policy.md)
 
 因此「snapshot commit 已成功」**不等於** GitHub Pages 已更新。請確認後續的 `Deploy to GitHub Pages` workflow 也有執行成功，或比對部署網站 `#health` 的產生時間是否已更新。
 
@@ -30,11 +30,11 @@ Action 每次都會寫入新的 `generatedAt` 以及各來源的執行結果與�
 
 歷史背景：2026-09-22 快照的舊 SEC 數值及 EIA `rtoLoad` 曾因完整性問題下架；後續修正後的更新已恢復具日期的 SEC 及 EIA 資料，當時的降級狀態並非目前涵蓋。20 家公司目前都有 SEC 營收／EPS 與個別研究資訊；財務補齊已恢復 15 個原缺少的負債／資本支出欄位，其餘五個明確標示未單獨揭露。實際狀態請看目前快照健康資料及[公司研究涵蓋說明](company-research-coverage.md)。
 
-事件頁使用獨立的基礎設施事件流程：目前排程從 Loudoun County News RSS（列表備援）、Oracle 公司新聞室及 Texas Governor 新聞 RSS／列表尋找候選紀錄，也讀取 `server/event-candidates.json` 中的精確網址，目前包含兩筆 Loudoun 文章及一筆 Texas Governor 政策文章。PJM、ERCOT 及 Oracle 投資人新聞依使用者要求維持暫停；每日工作不請求其端點或候選紀錄，先前已驗證紀錄則保留原日期。Texas Governor 不會改標成 ERCOT，Oracle 公司新聞也不代表恢復投資人新聞。未啟用的 Oracle OCI Blog／FERC 僅供診斷，詳見[事件探索](event-discovery.md)及[來源決策紀錄](event-source-decisions.md)。
+事件頁使用獨立的基礎設施事件流程。排程會檢查 Loudoun County News RSS（列表備援）、Oracle 公司新聞室及 Texas Governor 新聞 RSS（列表備援），也會驗證 `server/event-candidates.json` 內人工選定的一級來源。PJM、ERCOT 及 Oracle 投資人新聞維持暫停，先前驗證的紀錄保留原始發布者及日期。GitHub runner 可在相關檔案推送時或依手動指令檢查各來源。Oracle OCI Blog 與 FERC 可選擇納入手動診斷。[事件探索](event-discovery.md) · [來源決策紀錄](event-source-decisions.md)
 
 候選紀錄須具已知一級來源網域、特定文章路徑、發布日期、相關分類及區域，而且頁面可存取、標題及發布證據相符。失敗檢查會列為排除，不產生公開事件。獨立的公司研究流程可使用綁定申報公司的 SEC 公告；SEC 申報不會自動變成基礎設施事件。
 
-事件發布後 30 天內顯示於「目前紀錄」，之後顯示於「封存」。兩者是同一批持久紀錄的不同檢視方式。成功更新會在靜態快照與 SQLite 中保留較舊事件及修訂版本；部分來源受限時整體涵蓋標示部分，全部無法取得時標示降級，仍保留上次成功事件及各來源成功日期。歷史 `public/data/event-review.json` 仍記錄 2026-09-23 審查的三個頁面，涵蓋至 2026-09-22，範圍僅人工候選且未驗證 PJM RSS；它不是目前自動檢查結果。較新的快照事件健康狀態優先，人工審查不改變 `generatedAt`。10 月 12 日快照對啟用的 Loudoun／Oracle／Texas Governor 仍回報部分涵蓋；目前檢查與最後成功日期位於 `sourceHealth.events.coverage.sources`。外部頁面可能在驗證後變動或拒絕存取，封存仍保留原網址及日期。
+事件發布後 30 天內顯示於「近期」，之後移至「封存」。兩個頁籤使用同一批保留於靜態快照及 SQLite 的已驗證紀錄，筆數會隨區域和分類篩選更新。部分來源受限時會標示部分涵蓋，全部無法取得時則標示降級。上次成功驗證的事件和各來源的成功日期會保留。歷史檔案 `public/data/event-review.json` 記錄 2026-09-23 審查的三個頁面，涵蓋截至 2026-09-22 的人工候選紀錄。較新的快照來源狀態優先。目前檢查和最後成功日期位於 `sourceHealth.events.coverage.sources`。外部頁面日後若變更或限制存取，封存仍保留原網址與日期。
 
 可在 `server/event-candidates.json` 提供精確一級來源紀錄：啟用的 `source`（`Loudoun`、`Oracle` 公司新聞或 `Texas Governor`）、與頁面標題相符的 `title`、`category`（`POWER`、`GRID`、`PERMIT` 或 `CAPEX`）、ISO 格式 `publishedAt`、`region` 及文章 `url`。新增候選不會啟用已暫停出版來源。事實摘要 `summary` 必須附頁面可見的 `evidenceText` 與 `dateText`，後者須符合發布日期。每日工作會拒絕一般入口頁、不相關網域、無法存取的頁面、標題／日期不符及缺乏支持文字的紀錄；不可填入推測標題或未驗證日期。
 
