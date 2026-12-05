@@ -1,6 +1,6 @@
 # GitHub Actions operation
 
-The seven repository workflows have separate purposes. The Actions sidebar can also show historical workflows and GitHub-managed Dependabot Updates. Dependabot's weekly configuration is `.github/dependabot.yml`.
+The repository workflows have separate purposes. The Actions sidebar can also show historical workflows and GitHub-managed Dependabot Updates. Dependabot's weekly configuration is `.github/dependabot.yml`.
 
 | Workflow | Trigger / purpose |
 | --- | --- |
@@ -8,9 +8,10 @@ The seven repository workflows have separate purposes. The Actions sidebar can a
 | Refresh daily dashboard snapshot | Daily primary refresh 12:17 UTC / 20:17 Asia/Taipei; conditional price-only recoveries 15:17 UTC / 23:17 Asia/Taipei and 18:17 UTC / next-day 02:17 Asia/Taipei; manual full or company-coverage refresh. |
 | Pull request quality gate | PR/manual tests/build; Monday 11:11 Asia/Taipei fresh build/exposure verification and dependency audit. |
 | Check Supabase database health | Daily 14:43 Asia/Taipei; manual heartbeat. |
-| Check official event source access | Manual diagnostic with optional inactive-source/article probes. |
+| Check official event source access | Read-only diagnostic on pushes that change the event candidate list, ingestion, or diagnostic files. Manual runs can include inactive-source and representative article probes. |
 | Audit SEC issuer fact tags | Manual diagnostic for one ticker, a comma-separated list, or `ALL`. |
 | Sync Research Calendar | Tuesday 03:17 UTC / 11:17 Asia/Taipei, with manual dry-run, review, and verified modes; official-source discovery and calendar-only publishing. |
+| Passive probe sensor CI | Separate test workflow for the sensor and its deployment configuration. |
 
 ## Verification and publication
 
@@ -36,7 +37,7 @@ Supabase remains a separate daily heartbeat. Its always-running summary confirms
 
 - **dry-run** (default manual mode) produces `registry.json` and `review.json` workflow artifacts without committing changes.
 - **review** can create or reuse a candidate-evidence PR when unresolved source evidence exists and repository settings permit it. The PR documents candidates without adding them to the live registry; otherwise review the workflow artifact.
-- **verified** is the scheduled mode and may publish strictly verified additions, reschedules or cancellations only when `ENABLE_CALENDAR_AUTO_PUBLISH=true`. The maintainer confirmed this variable is set to `true` on 2026-11-11, but the first live scheduled publication was not independently verified at the time of this documentation update. The optional review PR workflow additionally depends on GitHub pull-request permissions.
+- **verified** is the scheduled mode and may publish strictly verified additions, reschedules or cancellations only when `ENABLE_CALENDAR_AUTO_PUBLISH=true`. The optional review PR workflow also depends on GitHub pull-request permissions.
 
 A successful calendar-only commit updates `src/data/researchCatalysts.json` and dispatches Pages with `reason=application`; a normal merged registry PR uses the existing `main` push deployment. Because `GITHUB_TOKEN`-authored pushes do not start another push workflow, the explicit dispatch is necessary. Verify the downstream Pages job before claiming that the online calendar reflects the new data. Source outages or missing listings are not cancellation evidence. On deployment failure after commit, retry Pages with `reason=application` rather than writing duplicate calendar changes.
 
@@ -48,7 +49,13 @@ The gate blocks unapproved high findings and every critical finding. There are n
 
 Workflow safety tests exercise real temporary Git remotes, including concurrent collection, rejected-push recovery, permission failure, ownership checks and bounded retries. YAML guards also check shared regression gates, manual snapshot verification and scheduled Lighthouse behavior.
 
-## Current implementation evidence — 2026-11-11
+## Verification evidence — 2026-12-04
+
+- The [official event source diagnostic](https://github.com/LEO0331/Gridline/actions/runs/47283376747) verified all 10 candidates on GitHub's runner, including three Oracle corporate records. Its summary lists provider results, and its artifact retains the verified URLs and request details. The diagnostic does not publish snapshot changes.
+- `npm run verify` passed all 587 tests and the production build for the Events and Reports navigation revision.
+- Verified calendar publication produced registry commits on [November 25](https://github.com/LEO0331/Gridline/commit/cc87285) and [December 1](https://github.com/LEO0331/Gridline/commit/6bf6df2).
+
+## Historical implementation evidence — 2026-11-11
 
 - [Calendar Enhancement PR #55](https://github.com/LEO0331/Gridline/pull/55) was merged; its [PR quality and dependency gates](https://github.com/LEO0331/Gridline/actions/runs/42930306351) and [Pages application deployment](https://github.com/LEO0331/Gridline/actions/runs/42930340946) succeeded. These establish merge/build/deployment, not a completed scheduled calendar synchronization.
 - At the documentation update, the versioned research-report archive held a first genuine **2026-11-10 NYSE** daily edition. Weekly synthesis requires at least two distinct retained trading sessions. The archive grows only on eligible validated publications, so edition counts may change over time.
@@ -58,11 +65,11 @@ Workflow safety tests exercise real temporary Git remotes, including concurrent 
 
 - Clean npm 10 installation succeeded. All 356 tests and production build passed locally; the shared regression gate and build also passed on GitHub Node 22.
 - [Application deployment](https://github.com/LEO0331/Gridline/actions/runs/38213625265) passed verification, snapshot acceptance, publication and Lighthouse.
-- [Live data refresh](https://github.com/LEO0331/Gridline/actions/runs/38213644942) succeeded without a dependency-install step, published both snapshot artifacts and ran the source coverage summary. Public readiness has zero blockers, with the existing disclosed partial event/news warnings.
+- [Live data refresh](https://github.com/LEO0331/Gridline/actions/runs/38213644942) succeeded without a dependency-install step, published both snapshot artifacts and ran the source coverage summary. Public readiness reported zero blockers and disclosed partial event/news warnings.
 - [Snapshot deployment](https://github.com/LEO0331/Gridline/actions/runs/38213864989) passed the same regression/build gate and publication, with Lighthouse explicitly skipped.
 - [Supabase heartbeat](https://github.com/LEO0331/Gridline/actions/runs/38213648824) and its summary succeeded.
 - [Manual quality workflow](https://github.com/LEO0331/Gridline/actions/runs/38213648752) passed tests/build. Its separate dependency security gate failed on the documented unpatched findings, as required by the retained high/critical threshold.
-- Timed weekly execution will be observed on its next scheduled run. No scheduled event was fabricated for validation; workflow guards cover its skip-publication condition.
+- At this checkpoint, weekly scheduling had only been validated through workflow guards covering the skip-publication condition.
 
 ## Security-policy completion — 2026-10-13
 

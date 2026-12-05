@@ -118,4 +118,4 @@ The card:
 - collapses long change lists by default;
 - uses the same English / Traditional Chinese presentation as the rest of the dashboard.
 
-This feature is an audit/history aid. It is not a trading alert or a prediction.
+Use **Research Reports** to revisit a retained edition’s comparison and its original publication endpoints. A shared report link reopens the selected edition or weekly review. The **Events** view shows the current ledger, with separate counts for recent and archived records. [Research Reports](research-reports.md) · [Events and Infrastructure](infrastructure-region-focus.md)

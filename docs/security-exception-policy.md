@@ -1,14 +1,18 @@
 # Dependency security policy
 
-## Current review — 2026-10-28
+## Current policy — 2026-12-04
 
-There are **no active exceptions**. [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) was withdrawn on October 23 as not practically exploitable and is absent from the current registry audit. Its November 11 approval was removed rather than renewed. `braces` remains at the latest published 3.0.3; this is an advisory withdrawal, not a package patch or a claim that parsing untrusted patterns is safe.
+There are **no active exceptions** in the checked-in policy. The gate uses the current registry audit and requires fresh exposure evidence. Unapproved high findings and every critical finding block. The job summary reports the originating advisories behind blocked entries and rejects a finding whose reported severity understates a high or critical origin. [Active policy](../config/security-exceptions.json) · [Dependency maintenance](dependency-maintenance.md)
+
+## Security review — 2026-10-28
+
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) was withdrawn on October 23 as not practically exploitable and was absent from the October 28 registry audit. The temporary `braces` approval, originally due to expire November 11, was retired. The lockfile retained `braces` 3.0.3.
 
 The old approval is retained only in `scripts/fixtures/historical-braces-exception.json` to exercise expiry, exact identity and exposure checks. The runtime gate loads only `config/security-exceptions.json`. A regression verifies that a returning high finding blocks with the empty current policy, including after the former expiry date. Exposure verification remains mandatory and unchanged.
 
 Hardening updates the existing overrides to `qs` 6.16.1 and `serialize-javascript` ^7.1.4. The exact qs 6.16.0 override prevented Dependabot from resolving a patched version; serialize-javascript's old transitive toolchain edges led its updater toward a react-scripts downgrade. Explicit patched overrides preserve react-scripts 5.0.1 and the Node 22 CI environment. Behavioral regressions cover comma-array conversion and trailing script delimiters. No forced audit fix or toolchain downgrade is used.
 
-The remaining originating advisory is [deepmerge GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4), reported as low by npm and affecting the latest published 4.3.1 as well as the locked 4.2.2. It remains reported with its propagated tooling entries; no exception or downgrade is added. Recheck registry results on every build. See [the v3 hardening report](v3-hardening.md) for actual validation and operational limitations.
+At the time, the registry reported [deepmerge GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) as low, with propagated tooling entries. The October review used the locked 4.2.2 release and added no exception or downgrade. [V3 hardening report](v3-hardening.md)
 
 ## Historical policy and evidence
 
@@ -18,11 +22,11 @@ Implemented with repository-owner authorization on 2026-10-12; verification resu
 
 ## Exact temporary exception
 
-`config/security-exceptions.json` permits only **GHSA-vfj7-8cjw-p6xm**, `braces@3.0.3`, at `node_modules/braces` with its reviewed lockfile integrity. Advisory URL, severity, affected range, CWE and npm CVSS vector must match. Additional nested instances, changed versions, changed integrity, runtime dependency routes or altered attack metadata cannot inherit acceptance.
+The October policy permitted only **GHSA-vfj7-8cjw-p6xm**, `braces@3.0.3`, at `node_modules/braces` with its reviewed lockfile integrity. Advisory URL, severity, affected range, CWE and npm CVSS vector had to match. Additional nested instances, versions, integrity values, runtime dependency routes or altered attack metadata were outside the approval.
 
-The exception expires at **2026-11-11 00:00 Asia/Taipei** (2026-11-10 16:00 UTC). Approval cannot be future-dated, exceptions cannot exceed 30 days, and expiration fails the gate. There is no automatic renewal. Remove the exception once remediation ships; any renewal requires a new owner review and explicit policy change. `CODEOWNERS` requests owner review of enforcement changes; required owner approval depends on repository branch-protection settings and is not assumed to be enabled.
+The original expiration was **2026-11-11 00:00 Asia/Taipei** (2026-11-10 16:00 UTC). Approval cannot be future-dated, exceptions cannot exceed 30 days, and expiration fails the gate. Renewal requires a new owner review and explicit policy change. `CODEOWNERS` requests owner review of enforcement changes. Required owner approval depends on repository branch-protection settings.
 
-This accepts build/test denial-of-service risk; it does not patch `braces` or produce a clean raw audit. The moderate `sprintf-js` finding remains reported without a high-severity exception. `continue-on-error`, audit-level reduction and blanket development-dependency exclusion are not used.
+The historical approval accepted build and test denial-of-service risk for the scoped `braces` finding. The October audit still reported the moderate `sprintf-js` advisory. The gate retains its configured severity thresholds for development and runtime dependencies.
 
 ## Fresh exposure proof
 

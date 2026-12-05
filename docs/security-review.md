@@ -4,9 +4,13 @@
 **Historical review date:** 2026-09-16
 **Historical status:** High and critical findings identified in that review were remediated; verification passed at that time.
 
-## Current operational status — 2026-10-13
+## Current dependency policy
 
-The findings and test counts below are historical evidence, not a current clean dependency audit. The repository owner subsequently authorized an exact temporary `braces` risk exception after runtime/bundle/dependency-path review. It expires at 2026-11-11 00:00 Asia/Taipei. New or changed high findings, all critical findings, expired exceptions and failed/missing exposure evidence still block. PR/weekly checks use fresh matching build evidence; Pages enforces exposure and advisory policy before artifact upload. The moderate `sprintf-js` finding remains reported. See [security policy](security-exception-policy.md), [exposure limitations](dependency-exposure.md) and [Actions operation](actions-maintenance.md).
+The committed policy has no active dependency exceptions. The gate blocks high and critical findings and requires matching build exposure evidence. PR and weekly checks use fresh build evidence, and Pages enforces the policy before artifact upload. Consult the latest workflow result for current advisory status. [Security policy](security-exception-policy.md) · [Exposure limitations](dependency-exposure.md) · [Actions operation](actions-maintenance.md)
+
+## Historical policy checkpoint — 2026-10-13
+
+The October 13 review recorded an owner-approved temporary exception for a specific `braces` advisory, with a planned expiry of November 11 at 00:00 Asia/Taipei. The approval was retired after the advisory was withdrawn. The moderate `sprintf-js` finding was reported at that checkpoint. [Historical policy and evidence](security-exception-policy.md#historical-policy-and-evidence)
 
 Supabase remains optional account/preference storage. The expanded 20-symbol watchlist migration preserves rows and owner-only RLS. The daily health RPC returns a constant and exposes no account data; it uses the browser-safe publishable key and does not supply research storage. The CSP permits only the configured project origin.
 
@@ -49,7 +53,7 @@ The static page now uses a restrictive CSP with an exact Supabase project origin
 
 - GitHub Pages cannot set an HTTP `frame-ancestors` or `X-Frame-Options` response header. The meta CSP blocks frames loaded by Gridline but cannot prevent another site from framing Gridline. If header-level clickjacking protection becomes necessary, serve Pages through a host/proxy that supports security headers.
 - Before opening email enrollment to the public, configure custom SMTP and CAPTCHA in Supabase and review Auth rate limits. Provider-side rate limits are active now.
-- Create React App is a legacy toolchain. The historical audit was clean, but current unresolved build-tool advisories remain documented by the dependency gate; migrating the toolchain is a separate implementation task.
+- Create React App is a legacy toolchain. Use the current dependency-gate result to assess its build-tool advisories. [Dependency maintenance](dependency-maintenance.md)
 - If the optional Node API is deployed beyond localhost, generate `API_WRITE_TOKEN`, keep it server-only, set the exact `ALLOWED_ORIGINS`, terminate TLS at the hosting layer, and add centralized audit/abuse monitoring.
 
 ## Historical verification evidence — 2026-09-16

@@ -9,7 +9,7 @@ Public demo: [Gridline](https://leo0331.github.io/Gridline/)
 Demo readiness: [English](docs/demo-readiness.en.md) · [繁體中文](docs/demo-readiness.zh-TW.md)  
 Account setup (optional Supabase): [English](docs/accounts.en.md) · [繁體中文](docs/accounts.zh-TW.md)
 
-The Research Calendar, Research Reports, and automation sections were checked against `main` on **2026-11-11**. Other guides retain their own dated verification histories; see the [documentation index](docs/README.md).
+The research navigation, event sources, and publishing workflows were reviewed against the repository on **2026-12-04**. Guides and historical checks are listed in the [documentation index](docs/README.md).
 
 ## The research workflow
 
@@ -20,17 +20,19 @@ The Research Calendar, Research Reports, and automation sections were checked ag
 | What did companies disclose? | Period-aware SEC revenue, diluted EPS, available capex/debt, filings and dated official announcements for 20 companies. | Definitions and reporting periods differ; these records do not establish earnings quality, valuation or buildout attribution. |
 | How have market prices behaved? | Dated closes, descriptive trend/momentum/volatility methods and a separate retrospective price test. | Price behavior does not explain its cause or prove future returns. |
 
-Start in Overview with the After-Market Research Brief. Check the latest available market session, changes between snapshot publications and source coverage. Narrow the company cards by theme, category or search, then select a company and inspect its four evidence lanes. Open the original records and use Data Health to investigate gaps. [Overview workflow and brief rules](docs/research-overview.md)
+Start in Overview with the After-Market Research Brief. Check the latest available market session, changes between snapshot publications and source coverage. Narrow the company cards by theme, category or search, then select a company and inspect its four evidence lanes. The Overview URL reflects the selected company so the same research view can be shared. Open the original records and use Data Health to investigate gaps. [Overview workflow and brief rules](docs/research-overview.md)
+
+On Infrastructure, select a map pin to see its verified record count and up to three linked event previews. Open Events to browse the full regional list by category and switch between Recent and Archive. The Loudoun permit timeline links verified county notices about the proposed pause, its deferral, and the board's vote when the corresponding records are present. [Infrastructure and Events guide](docs/infrastructure-region-focus.md)
 
 Upcoming Research Catalysts previews the next seven calendar days. Open Research Calendar for week, month or agenda views. Its registry preserves manually reviewed schedules and can accept strictly verified official-source updates from a weekly calendar scan; uncertain candidates require review, and unavailable sources do not imply cancellation. [Calendar guide and coverage](docs/research-calendar.md) · [Weekly automation](docs/calendar-automation.md)
 
 Thematic Research compares two to four companies within a reviewed theme. Inspect dated closes, qualified benchmark comparisons, reported financial facts, and the evidence behind research questions. [Thematic research guide](docs/thematic-research.md)
 
-Research Reports browses retained point-in-time daily editions and weekly reviews with explicit gaps. Genuine archival editions started accumulating with the **2026-11-10 NYSE session**, without synthetic backfill. A weekly synthesis needs at least two distinct retained sessions; later validated snapshots can add editions automatically. [Research reports guide](docs/research-reports.md)
+Research Reports browses retained point-in-time daily editions and weekly reviews with explicit gaps. **Link to this report** preserves the selected edition or week and theme. If the linked report ages out, visitors can open the retained archive. The first editions cover the **2026-11-10 NYSE session**. A weekly synthesis needs at least two distinct retained sessions, and later validated snapshots can add editions automatically. [Research reports guide](docs/research-reports.md)
 
 ## What the demo demonstrates
 
-- **Infrastructure intelligence** — region navigation and verified primary-source milestones; unsourced regional capacity/stage figures are withheld.
+- **Infrastructure intelligence** — map pins with verified record counts, regional event previews, a Recent and Archive filter, and a sourced Loudoun permit timeline.
 - **Four-lane research brief** — grid demand, project decisions, company disclosures and market prices appear together for a selected company and region, each with its date, source and evidence boundary.
 - **Documented relationship register** — three reviewed records connect Oracle–Abilene–ERCOT, Cipher–Apollo–ERCOT development, and Constellation–Crane–PJM planned power supply. Each preserves publication/review dates and distinguishes plans from operating capacity.
 - **Company research** — all 20 companies have filing references, supported financial facts, dated official developments and bilingual research questions. Audited definitions distinguish reported zero, unavailable, stale and not-separately-reported fields; issuer-bound SEC alternatives support restricted publishers.
@@ -54,7 +56,7 @@ Research Reports browses retained point-in-time daily editions and weekly review
 
 Detailed design notes: [provenance](docs/data-provenance.md) · [signal methods](docs/signal-methods.md) · [snapshot changes](docs/snapshot-changes.md) · [demo hardening](docs/demo-hardening.md) · [scoring](docs/scoring-methodology.md) · [storage](docs/persistent-storage.md) · [scenario analysis](docs/scenario-analysis.md) · [backtesting](docs/backtesting.md) · [CI](docs/pr-ci.md).
 
-Daily event discovery checks Loudoun County News, Oracle corporate news and Texas Governor news, with independent discovery/verification health, bounded requests and retained history. Texas Governor passed GitHub runner listing and article verification; it retains its publisher label rather than implying an ERCOT statement. Oracle OCI Blog and FERC remain opt-in diagnostics after runner checks returned 403. PJM, ERCOT and Oracle investor news are paused; previously verified events remain visible. No API keys are needed for the active public routes. See [event discovery and live runner checks](docs/event-discovery.md).
+Daily event discovery checks Loudoun County News, Oracle's corporate newsroom, and Texas Governor news. Each publisher has its own discovery and article-verification status. A separate GitHub Actions probe runs after changes to the event sources or the diagnostic, and can also be started manually. On **2026-12-04**, it verified 10 records across the three active publishers, including three Oracle records. Oracle OCI Blog and FERC remain opt-in diagnostics. Previously verified PJM, ERCOT, and Oracle investor-news records remain in the archive while those connectors are paused. [Event discovery](docs/event-discovery.md) · [December 4 runner check](https://github.com/LEO0331/Gridline/actions/runs/47283376747)
 
 ## Current evidence boundaries
 

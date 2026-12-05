@@ -1,4 +1,12 @@
-# Dependency maintenance review — 2026-10-12
+# Dependency maintenance
+
+## Current baseline — 2026-12-04
+
+Gridline still uses React and React DOM 17.0.2, Create React App 5.0.1, and Testing Library React 12.1.5. December lockfile updates moved Terser to 5.51.4 and `http-proxy-middleware` to 2.0.12, updated WebSocket dependencies, and retained the existing patched package overrides. [Terser and transitive updates](https://github.com/LEO0331/Gridline/pull/73) · [Dependency manifest](../package.json)
+
+The dependency gate continues to check the current registry audit against fresh exposure evidence. The former `braces` exception was retired, and the policy has no active exceptions. [Dependency security policy](security-exception-policy.md)
+
+## Parser override review — 2026-10-12
 
 The failed Dependabot parser update was investigated. `react-scripts` constrains several transitive consumers to `postcss-selector-parser` 6.x. An override to the existing dependency's patched 7.1.6 release updates those paths. Clean installation, all 356 tests and production build passed locally, and the shared regression/build gate passed on GitHub Node 22. No new application dependency or Create React App major upgrade was introduced.
 
@@ -13,7 +21,7 @@ A successful accepted-risk security check is not a clean dependency audit or a p
 
 The parser override crosses a transitive major-version constraint. Its compatibility is established for the exercised Gridline build/tests, rather than assumed for every possible consumer of the parser API. Future changes to the build toolchain must recheck this override.
 
-The production toolchain remains Create React App. Outdated local replacement experiments have been removed. See the [current security review](security-exception-policy.md#current-review--2026-10-28) for patched dependencies, retired approvals and remaining advisories.
+See the [October security review](security-exception-policy.md#security-review--2026-10-28) for the corresponding override updates and retirement of the temporary approval.
 
 ## React compatibility repair — 2026-10-13
 

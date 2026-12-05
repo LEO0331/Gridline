@@ -9,7 +9,7 @@ Open **Thematic Research** from Overview or the primary navigation at `#themes`.
 | Networking & AI Hardware | AVGO, ANET |
 | Power, Cooling & Grid Infrastructure | VRT, ETN, PWR, GEV, CEG, BE |
 
-Theme and peer selections stay in the workspace when navigating between it and Calendar or Overview during the same dashboard visit. **View company research** intentionally selects the company in the existing Overview and focuses its evidence section when the snapshot is ready. The remaining tracked companies are available through Overview.
+Theme and peer selections stay in the workspace when navigating between it and Calendar or Overview during the same dashboard visit. **View company research** selects the company in Overview, updates the link to that ticker, and focuses its evidence section when the snapshot is ready. The remaining tracked companies are available through Overview.
 
 ## Market comparison
 
@@ -31,11 +31,11 @@ The model produces at most one question per selected company and displays up to 
 
 The seven-day New York calendar preview uses the same validated schedules and status rules as Phase 2. A company-specific event must explicitly name a selected ticker. A record with a documented theme and no ticker can appear as theme context. The full Calendar opens with the explicit theme filter, which can be changed there. Past dates, canceled schedules, and completed outcomes remain distinct from upcoming active catalysts. [Calendar guide](research-calendar.md)
 
-## Accessibility and extension points
+## Accessibility and reports
 
 Native selects, checkboxes, buttons, links, and disclosures support keyboard navigation. Comparison layouts use readable per-company content or locally scrollable tables with semantic headers. Evidence retains source links when the UI language changes. Snapshot errors and unavailable data have distinct labels.
 
-The presentation model can supply a future report with the selected context, dated observations, comparability reasons, and separate evidence sections. A future report would need its own explicit publication and retention policy.
+For archived evidence, open [Research Reports](research-reports.md) and choose a theme on a retained daily edition or weekly review. The report link preserves the edition or week and theme.
 
 ## Coverage checked on 2026-11-10
 

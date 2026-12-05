@@ -8,9 +8,11 @@ The Overview preview shows up to three active catalysts within seven calendar da
 
 Week uses dated list sections. Month dates use native buttons with a full accessible label, event count, and exposed selection state. On narrow screens, Month lists dates with events and provides a date input to inspect other dates. Agenda and event details use semantic headings, lists, and links. English and Traditional Chinese controls share the same records.
 
+As of **2026-12-04**, the bundled registry contains 18 schedules across four categories. The initial 11 were manually reviewed on November 10. Automated checks on November 25 and December 1 verified seven additional U.S. economic releases. Counts and verification dates come from the bundled registry. [Calendar registry](../src/data/researchCatalysts.json)
+
 ## Initial coverage
 
-Manual source review completed on **2026-11-10**. The registry contains 11 records across the four supported categories.
+The **2026-11-10** manual source review established the initial 11 records across four categories.
 
 | Category | Initial records | Official schedule evidence |
 | --- | --- | --- |
@@ -26,12 +28,12 @@ Coverage is selective. The three earnings rows are calls at published times. A b
 - **Timed events.** Store an ISO timestamp with an explicit offset and an IANA source timezone. The full calendar defaults to `America/New_York`, with `Asia/Taipei` available for display. A timed event can move to a different local date. For example, 17:00 Eastern on December 9 in the reviewed Broadcom schedule is 06:00 Taipei on December 10.
 - **Date-only events.** Use `YYYY-MM-DD` and optionally an inclusive end date. Changing the display timezone keeps those published dates. The UI shows “Time not specified.” Neither a market holiday nor a weekend excludes a verified schedule.
 - **Past dates and results.** Scheduled, tentative, rescheduled, and canceled describe publisher information. After an active schedule passes, the calendar indicates that the outcome remains unverified. A completed record requires independent verified outcome evidence with a separate `outcomeUrl` and `outcomeReviewedAt`. The existing published event and company observation feeds remain the place to inspect dated developments.
-- **Source review.** The recorded review day is when someone checked the official schedule. It has a different meaning from snapshot generation, automated source retrieval, or an event’s publication or observation date. The UI flags calendar coverage when the latest review is more than 30 calendar days old. Even recent review dates cover only the listed sources and records.
+- **Source review.** The calendar displays the latest manual source review and automated verification separately. It uses the more recent date for the 30-calendar-day coverage notice. Each verification applies to the official schedule it checked.
 
 ## Registry maintenance
 
 1. Find a dated, accessible primary source from the issuer, agency, regulator, or grid operator. Verify the title, event identity, date, timezone, and status. Use an exact time only when the source states it. A target quarter, an estimated earnings date, or a publication date in an observation is insufficient for admission.
-2. Add or edit the record in [the registry](../src/data/researchCatalysts.json). Required fields are `id`, `category` (`earnings`, `macro`, `infrastructure`, or `company`), `title`, `titleZh`, `precision` (`date` or `timestamp`), `start`, `timeZone`, `sourceUrl`, `publisher`, `reviewedAt`, and `status`. Add `end` for a supported range. Use `note` and `noteZh` for factual context.
+2. Add or edit the record in [the registry](../src/data/researchCatalysts.json). Include `id`, `category` (`earnings`, `macro`, `infrastructure`, or `company`), `title`, `precision` (`date` or `timestamp`), `start`, `timeZone`, `sourceUrl`, `publisher`, and `status`. For manual entries, also supply `titleZh` and `reviewedAt`. Automatically verified entries require `verifiedAt`, `verificationMethod`, and `verificationSourceUrl`. An automatically verified entry without `titleZh` must specify `originalLanguage`. Add `end` for a supported range. Use `note` and `noteZh` for factual context.
 3. Use a stable `id` based on the occurrence, such as an issuer and reporting period. When the publisher changes the date, update `start` and `end` under that ID, use `rescheduled`, and record `previousStart` when the publisher supports it. Use `canceled` when the publisher announces cancellation. Canceled events stay visible in the full calendar and leave the active preview. If a previously verified source becomes unavailable, set `sourceUnavailable` while retaining the last successful review date.
 4. Add `tickers` only for an explicit issuer association. Add `themeIds` using the [Phase 1 definitions](../src/researchThemes.js) only when the association is supported. Macroeconomic releases stay unassociated. A utility or grid event can have a subject theme without having any company association.
 5. Run `npm run test:unit -- researchCalendarModel` after a registry edit. The model checks supported source hosts, provenance, identity, dates, timezone, status, tickers, and themes. An automated test or build validates the record structure. Renew `reviewedAt` only after reviewing the source again.
@@ -44,9 +46,9 @@ The calendar uses manual review and accepted weekly automation. Recheck the link
 
 總覽顯示含當日在內、未來七個日曆日內的部分近期事件。總覽預覽以紐約時間為準。完整日曆可切換至台北時間，具明確時間的事件可能跨日。來源只提供日期時，切換時區不會變更日期，畫面會顯示「時間未公布」。多日會議保留原始起訖日期。
 
-初始資料於 **2026-11-10** 人工查閱，共 11 筆。上表列出公司財報電話會議、美國總體經濟資料與聯準會會議、PJM 共址用電規則研討會，以及 Broadcom 的公部門私有雲技術活動。2027 年 1 月聯準會會議日期為暫定。公司研究連結會帶入來源明確相關的公司；總體經濟資料不會自動歸入個別公司。
+截至 **2026-12-04**，日曆內建 18 筆時程，涵蓋四種類別。其中 11 筆為 11 月 10 日人工查閱的初始紀錄，另有 7 筆美國經濟資料發布時程於 11 月 25 日及 12 月 1 日通過自動驗證。上表列出初始紀錄，包括公司財報電話會議、美國總體經濟資料與聯準會會議、PJM 共址用電規則研討會，以及 Broadcom 的公部門私有雲技術活動。2027 年 1 月聯準會會議日期為暫定。公司研究連結會帶入來源明確相關的公司。 [日曆資料清單](../src/data/researchCatalysts.json)
 
-預定日已過時，仍需另外查證結果。已排程、暫定、改期、取消及有證據的完成狀態各自標示。人工審閱、自動驗證與市場快照各有獨立日期。最新驗證紀錄超過 30 天時會顯示提醒。空白日期只表示目前日曆涵蓋範圍內沒有符合條件的事件。
+預定日已過時，仍需另外查證結果。已排程、暫定、改期、取消及有證據的完成狀態各自標示。日曆分別顯示最近一次人工審閱和自動驗證，以兩者中較新的日期計算 30 個日曆日的提醒。空白日期只表示目前日曆涵蓋範圍內沒有符合條件的事件。
 
 ## Phase 2 verification on 2026-11-10
 

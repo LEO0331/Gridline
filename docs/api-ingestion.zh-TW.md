@@ -72,8 +72,10 @@ EIA 資料僅限 Gridline 的研究與決策輔助用途。不得傳送至不相
 
 ## 排程
 
-本機排程器會略過非交易日的價格請求。靜態快照 exporter 則可在任何日期補回缺少或筆數不足的價格涵蓋；已涵蓋最新應有收盤日就不重抓，因此週末／休市日仍可修復缺口。GitHub 的排程對應 **台北時間 06:17**（前一天 22:17 UTC）；實際執行可能延遲。
+本機排程器會略過非交易日的價格請求。靜態快照可在任何日期補回缺少或筆數不足的價格資料，已涵蓋最新應有收盤日就會略過價格請求。
 
-當 `SCHEDULE_ENABLED=true` 時，本機 API 排程器會每分鐘檢查一次，並在每日 **America/New_York 16:15** 之後執行一次更新。GitHub Pages 的快照工作流程每日於 `22:17 UTC` 執行（美東夏令與標準時間皆在正常收盤後），也支援手動執行。預設 `SCHEDULE_SOURCES` 是 `sec,prices,eia,events,company-research`，PJM、FERC 與自訂 company-IR 仍可選用但不在公開每日更新範圍。手動 `company-coverage` 僅更新 SEC 與公司研究。工作流程無需安裝前端套件，遇並行推送時會在有限次重試內重新取得遠端資料並產生／驗證快照，詳見[Actions 操作](actions-maintenance.md)。SEC、EIA、公司研究與事件來源可每日更新；市場價格只在紐約證交所交易日抓取。2026 至 2028 年的休市日期依據[紐約證交所行事曆](https://www.nyse.com/trade/hours-calendars)；若公布新年度日期或臨時休市，須重新檢查。超出已公布年度時，價格仍由供應商資料的日期驗證把關，不會直接停止更新。事件檢查是否過期以紐約當地日期判定。
+當 `SCHEDULE_ENABLED=true` 時，本機 API 排程器會每分鐘檢查一次，並在每日**紐約時間 16:15** 後執行一次。GitHub 完整快照更新排程為 **12:17 UTC／台北時間 20:17**。如價格涵蓋仍不足，會於 **15:17 UTC／台北時間 23:17** 與 **18:17 UTC／台北時間隔日 02:17** 補抓價格。GitHub 可能延遲啟動。預設 `SCHEDULE_SOURCES` 是 `sec,prices,eia,events,company-research`，PJM、FERC 與自訂 company-IR 為選用來源。手動 `company-coverage` 僅更新 SEC 與公司研究。工作流程使用 Node 內建模組，遇到並行推送時，會在有限次重試內依最新遠端狀態重新產生快照。[Actions 操作](actions-maintenance.md)
+
+事件檢查是否過期以紐約當地日期判定。2026 至 2028 年的休市日期依據[紐約證交所行事曆](https://www.nyse.com/trade/hours-calendars)，超出這段期間時仍會驗證資料供應商提供的日期。
 
 示範環境刻意採低頻更新，而不是持續 polling。正式部署時，provider licensing、SLA、historical-vintage availability 與 redistribution rights 仍需由實際部署環境負責。
