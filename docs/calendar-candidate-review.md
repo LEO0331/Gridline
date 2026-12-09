@@ -2,9 +2,9 @@
 
 This proposal contains evidence for human review. The bundled calendar registry is unchanged.
 
-Source check 2026-11-25T00:54:21.020Z
+Source check 2026-12-08T14:28:19.772Z
 
-15 candidates. The workflow artifact contains the complete structured report.
+16 candidates. The workflow artifact contains the complete structured report.
 
     [
       {
@@ -206,6 +206,27 @@ Source check 2026-11-25T00:54:21.020Z
         },
         "method": "issuer-vnet",
         "endpoint": "https://ir.21vianet.com/news-events/press-releases"
+      },
+      {
+        "identity": "eqix-review-media-alert-equinix-to-speak-at-upcoming-investor-conference",
+        "event": {
+          "id": "eqix-review-media-alert-equinix-to-speak-at-upcoming-investor-conference",
+          "category": "company",
+          "title": "MEDIA ALERT: Equinix to Speak at Upcoming Investor Conference",
+          "sourceUrl": "https://investor.equinix.com/news-events/press-releases/detail/1132/media-alert-equinix-to-speak-at-upcoming-investor",
+          "publisher": "EQIX",
+          "tickers": [
+            "EQIX"
+          ]
+        },
+        "proof": "review",
+        "reason": "Official listing headline requires direct schedule and status verification.",
+        "evidence": {
+          "title": "MEDIA ALERT: Equinix to Speak at Upcoming Investor Conference",
+          "listingUrl": "https://investor.equinix.com/news-events/press-releases"
+        },
+        "method": "issuer-eqix",
+        "endpoint": "https://investor.equinix.com/news-events/press-releases"
       },
       {
         "identity": "etn-review-eaton-to-announce-second-quarter-2026-earnings-on-july-31-2026",
