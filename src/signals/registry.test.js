@@ -17,7 +17,7 @@ const observations = (values, sourceUrl = 'https://example.com/prices') => value
   ticker: 'NBIS',
   value,
   observedAt: observedAt(index),
-  retrievedAt: observedAt(index + 100),
+  retrievedAt: observedAt(index),
   provenance: { provider: 'Fixture', originUrl: sourceUrl },
 }));
 

@@ -7,6 +7,7 @@ jest.mock('./Components/Account', () => () => null);
 jest.mock('./ExposurePeriodMonitor', () => () => null);
 
 const loadedSnapshot = {
+  schemaVersion: 4, freshness: 'partial',
   generatedAt: '2026-09-24T22:00:00Z',
   sourceHealth: { prices: { status: 'ok' } },
   observations: [{

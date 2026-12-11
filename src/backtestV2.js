@@ -1,4 +1,5 @@
 const { momentumBreakoutTimeline } = require('./signals/momentumBreakoutCore');
+const { selectDailyPrices, latestProviderSegment } = require('./priceSeriesCore');
 
 const BACKTEST_V2_VERSION = 'daily-close-long-only-v2.0';
 const METHODS = ['ma5-ma10', 'momentum-breakout'];
@@ -6,29 +7,8 @@ const METHODS = ['ma5-ma10', 'momentum-breakout'];
 const LOW_SAMPLE_TRADE_COUNT = 20;
 
 function priceRows(observations, ticker, asOf) {
-  const days = new Map();
-  const cutoff = asOf ? Date.parse(asOf) : Infinity;
-  if (!Number.isFinite(cutoff) && cutoff !== Infinity) return [];
-  for (const row of observations || []) {
-    const value = Number(row?.value), timestamp = Date.parse(row?.observedAt);
-    const retrieved = Date.parse(row?.retrievedAt || '');
-    const sourceUrl = row?.provenance?.originUrl || row?.sourceUrl;
-    let url; try { url = new URL(sourceUrl); } catch { continue; }
-    if (row.source !== 'prices' || row.type !== 'close' || row.ticker !== ticker ||
-        !Number.isFinite(value) || value <= 0 || !Number.isFinite(timestamp) || timestamp > cutoff ||
-        (Number.isFinite(retrieved) && retrieved > cutoff) || url.protocol !== 'https:') continue;
-    const date = new Date(timestamp).toISOString().slice(0, 10);
-    const prior = days.get(date);
-    if (!prior || (Date.parse(row.retrievedAt || '') || 0) >= (Date.parse(prior.retrievedAt || '') || 0)) {
-      days.set(date, { id: row.id || null, date, observedAt: row.observedAt, value, sourceUrl,
-        provider: row.provenance?.provider || row.providerName || null, retrievedAt: row.retrievedAt || null });
-    }
-  }
-  const rows = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
-  if (!rows.length) return rows;
-  let start = rows.length - 1;
-  while (start > 0 && rows[start - 1].sourceUrl === rows[rows.length - 1].sourceUrl && rows[start - 1].provider === rows[rows.length - 1].provider) start--;
-  return rows.slice(start);
+  return latestProviderSegment(selectDailyPrices(observations,ticker,asOf,{requireSource:true}))
+    .map(({raw,...row})=>row);
 }
 
 function assumptions(input = {}) {

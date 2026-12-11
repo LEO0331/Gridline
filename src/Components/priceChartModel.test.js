@@ -15,7 +15,7 @@ const snapshotWith = (count, source = 'https://example.com/prices') => ({
     ticker: 'NBIS',
     value: 100 + index,
     observedAt: day(index),
-    retrievedAt: day(index + 200),
+    retrievedAt: day(index),
     provenance: { provider: 'Fixture', originUrl: source },
   })),
 });

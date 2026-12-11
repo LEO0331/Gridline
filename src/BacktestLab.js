@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { runPriceBacktest } from './backtestModel';
+import { validateSnapshot } from './researchContracts';
 import { researchLabCopy } from './researchLabI18n';
 import './BacktestLab.css';
 import { groupedCompanies, trackedCompanies } from './companyRegistry';
@@ -24,6 +25,7 @@ export default function BacktestLab({ onBack, language = 'en', onLanguageChange 
     let active = true;
     fetch(`${process.env.PUBLIC_URL}/data/dashboard-snapshot.json`, { cache: 'no-store' })
       .then(response => response.ok ? response.json() : Promise.reject())
+      .then(validateSnapshot)
       .then(data => { if (active) { setObservations(data.observations || []); setSnapshot(data); } })
       .catch(() => { if (active) setObservations([]); });
     return () => { active = false; };

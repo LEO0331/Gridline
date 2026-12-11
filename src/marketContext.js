@@ -8,17 +8,7 @@ const recent = (row, now) => {
 const series = (snapshot, ticker) => {
   const cutoff = Date.parse(snapshot?.generatedAt || '');
   if (!Number.isFinite(cutoff)) return [];
-  // Filter before date deduplication so a later-known revision cannot replace
-  // the version available at publication. Unknown retrieval dates remain usable,
-  // but their availability by publication cannot be established.
-  const available = (snapshot?.observations || []).filter(row => {
-    const retrieved = Date.parse(row?.retrievedAt || '');
-    return !Number.isFinite(retrieved) || retrieved <= cutoff;
-  });
-  const rows = latestSourceSegment(normalizePriceObservations(available, ticker, snapshot.generatedAt));
-  let start = rows.length - 1;
-  while (start > 0 && rows[start - 1].provider === rows[rows.length - 1].provider) start -= 1;
-  return rows.slice(Math.max(0, start));
+  return latestSourceSegment(normalizePriceObservations(snapshot.observations || [], ticker, snapshot.generatedAt));
 };
 
 // Align shared sessions and require a common provider; the providers have different or

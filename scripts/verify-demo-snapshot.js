@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { evaluateDemoReadiness } = require('../server/demo-readiness');
+const { validateSnapshot, validateEventReview } = require('../src/researchContracts');
 const { runtimeSnapshotMatches } = require('../server/snapshot-artifacts');
 const { validateArchiveAgainstSnapshot } = require('../server/research-report-archive');
 const { MAX_ARCHIVE_BYTES } = require('../src/researchReportArchive');
@@ -9,7 +10,7 @@ const { MAX_ARCHIVE_BYTES } = require('../src/researchReportArchive');
 const target = process.argv[2] || path.resolve(__dirname, '..', 'public', 'data', 'dashboard-snapshot.json');
 let snapshot;
 try {
-  snapshot = JSON.parse(fs.readFileSync(target, 'utf8'));
+  snapshot = validateSnapshot(JSON.parse(fs.readFileSync(target, 'utf8')));
 } catch (error) {
   console.error(`Demo readiness: unable to read ${target}: ${error.message}`);
   process.exit(1);
@@ -19,13 +20,13 @@ const result = evaluateDemoReadiness(snapshot);
 const runtimeFile = path.join(path.dirname(target), 'dashboard-overview.json');
 let runtimeValid = false;
 try {
-  runtimeValid = runtimeSnapshotMatches(snapshot, JSON.parse(fs.readFileSync(runtimeFile, 'utf8')));
+  runtimeValid = runtimeSnapshotMatches(snapshot, validateSnapshot(JSON.parse(fs.readFileSync(runtimeFile, 'utf8'))));
 } catch { runtimeValid = false; }
 const reviewFile = path.resolve(__dirname, '..', 'public', 'data', 'event-review.json');
 let reviewValid = true;
 if (fs.existsSync(reviewFile)) {
   try {
-    const review = JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
+    const review = validateEventReview(JSON.parse(fs.readFileSync(reviewFile, 'utf8')));
     const records = review.observations || [];
     reviewValid = Number.isFinite(Date.parse(review.checkedAt)) && /^\d{4}-\d{2}-\d{2}$/.test(review.coverageThrough) &&
       review.sourceHealth?.events?.checkedAt === review.checkedAt && review.sourceHealth.events.recordCount === records.length && records.every(item => {

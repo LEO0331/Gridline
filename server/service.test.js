@@ -61,7 +61,7 @@ test('event check records limited feed coverage and excluded candidates', async 
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'gridline-event-coverage-'));
   const original = adapters.events;
   adapters.events = async () => ({
-    payload: {}, observations: [{ source: 'events', type: 'infrastructureEvent', observedAt: '2026-09-17T00:00:00Z', value: { title: 'Official project record', url: 'https://example.com/record', category: 'PERMIT', publishedAt: '2026-09-17T00:00:00Z' } }],
+    payload: {}, observations: [{ source: 'events', type: 'infrastructureEvent', observedAt: '2026-09-17T00:00:00Z', value: { title: 'Official project record', source: 'Fixture agency', evidenceText: 'Official project record', url: 'https://example.com/record', category: 'PERMIT', publishedAt: '2026-09-17T00:00:00Z' } }],
     coverage: { scope: 'curated-candidates-only', feedStatus: 'unavailable', candidateCount: 2, acceptedCount: 1, excludedCount: 1, excluded: [{ title: 'Other record', reason: 'record title mismatch' }] },
     message: '1 verified infrastructure event record; PJM feed unavailable',
   });
@@ -98,7 +98,7 @@ test('event exclusions report partial health while retaining accepted records', 
   try {
     for (const acceptedCount of [1, 0]) {
       adapters.events = async () => ({
-        payload: {}, observations: acceptedCount ? [{ source: 'events', type: 'infrastructureEvent', observedAt: '2026-10-02T00:00:00Z', value: { title: 'Verified record' } }] : [],
+        payload: {}, observations: acceptedCount ? [{ source: 'events', type: 'infrastructureEvent', observedAt: '2026-10-02T00:00:00Z', value: { title: 'Verified record', source: 'Fixture agency', evidenceText: 'Verified record', url: 'https://example.com/verified', category: 'PERMIT', publishedAt: '2026-10-02T00:00:00Z' } }] : [],
         coverage: { feedStatus: 'checked', candidateCount: acceptedCount + 1, acceptedCount, excludedCount: 1, excluded: [{ reason: 'record inaccessible: timeout' }] },
         message: `${acceptedCount} verified records; 1 rejected`,
       });
@@ -208,4 +208,19 @@ test('benchmark tickers enter price ingestion only and failures preserve company
     assert.equal(result.status, 'partial');
     assert.equal((await service.observations({ source: 'prices' }))[0].ticker, 'NBIS');
   } finally { adapters.prices = originalPrices; adapters.sec = originalSec; service.store.close(); await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+test('malformed fresh price batch degrades source without replacing retained evidence', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(),'gridline-invalid-price-'));
+  const original=adapters.prices;
+  const old={id:'old-price',source:'prices',type:'close',ticker:'NBIS',value:100,observedAt:'2026-01-02T00:00:00Z'};
+  const service=createService({dataDir:directory,cacheMinutes:1,tickers:['NBIS']});
+  try {
+    await service.store.saveObservations('prices',[old]);
+    adapters.prices=async()=>({payload:{},observations:[{source:'prices',type:'close',ticker:'NBIS',value:-1,observedAt:'2026-01-03T00:00:00Z',sourceUrl:'https://example.com/prices'}]});
+    const result=await service.ingest('prices',true);
+    assert.equal(result.status,'degraded');
+    assert.match(result.message,/invalid price/);
+    assert.deepEqual((await service.observations({source:'prices'})).map(row=>row.id),['old-price']);
+  } finally { adapters.prices=original;service.store.close();await fs.rm(directory,{recursive:true,force:true}); }
 });

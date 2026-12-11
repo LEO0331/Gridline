@@ -1,6 +1,7 @@
 const { createStore } = require('./store');
 const adapters = require('./sources');
 const { normalizeObservations } = require('./provenance');
+const { assertObservations } = require('../src/researchContracts');
 const { mergeSnapshotHealth } = require('./snapshot-merge');
 
 function summarizeTickers(source, enabledTickers, tickers) {
@@ -31,7 +32,10 @@ function createService(config) {
     try {
       const result = await adapters[source]({ ...config, tickers: options.tickers ? options.tickers.filter(ticker => enabledTickers.includes(ticker)) : enabledTickers, priorHealth: priorHealth[source] || {}, previousObservations });
       await store.saveRaw(source, result.payload);
-      const observations = normalizeObservations(source, result.observations);
+      const observations = normalizeObservations(source, result.observations, new Date().toISOString(), previousObservations);
+      // Validate before any normalized record can reach SQLite. Malformed batches
+      // degrade the source and retain last-known-good data via the existing catch.
+      assertObservations(observations, 'ingestion');
       if (!observations.length && source !== 'events' && !result.tickerOutcomes) {
         throw new Error(`${source} returned zero usable observations; last-known-good data retained.`);
       }

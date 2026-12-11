@@ -1,4 +1,5 @@
 const { latestExpectedPriceSession } = require('./us-market-calendar');
+const { isDate, positive } = require('../src/researchContracts');
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_MIN_ROWS = 60;
 const DEFAULT_MAX_STALENESS_DAYS = 10;
@@ -40,8 +41,14 @@ function validateHistory(rows, ticker, {
   const reference = now instanceof Date ? now.getTime() : Date.parse(now);
   if (!Number.isFinite(reference)) throw new Error(`${ticker} price history has an invalid reference date.`);
   const expectedSession = latestExpectedPriceSession(new Date(reference));
-  const sorted = (rows || []).filter(row => row.date <= expectedSession)
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const unique = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!isDate(row?.date) || !positive(row.close) || row.date > expectedSession) continue;
+    const prior = unique.get(row.date);
+    if (prior && prior.close !== row.close) throw new Error(`${ticker} has conflicting closes for ${row.date}.`);
+    unique.set(row.date,row);
+  }
+  const sorted = [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
   if (sorted.length < minRows) throw new Error(`${ticker} returned ${sorted.length} usable daily rows; at least ${minRows} are required.`);
   const latest = Date.parse(`${sorted[sorted.length - 1].date}T23:59:59.999Z`);
   if (!Number.isFinite(latest) || !Number.isFinite(reference)) throw new Error(`${ticker} price history has an invalid latest date.`);
