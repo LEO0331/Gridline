@@ -1,4 +1,6 @@
 import { loadDashboardSnapshot, summarizeSnapshot } from './snapshotMeta';
+const event = id => ({ id, source: 'events', type: 'infrastructureEvent', value: { title: 'Fixture', url: 'https://example.com/' + id, category: 'PERMIT', publishedAt: '2026-09-22T00:00:00Z' } });
+const envelope = { schemaVersion: 4, freshness: 'partial' };
 
 test('snapshot summary uses generatedAt and real provider health', () => {
   const result = summarizeSnapshot({
@@ -25,8 +27,8 @@ test('snapshot summary excludes inactive research connectors from source totals'
 test('manual event review keeps the market snapshot date and records its own check time', async () => {
   const originalFetch = global.fetch;
   global.fetch = jest.fn()
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ generatedAt: '2026-09-22T23:56:00Z', observations: [], sourceHealth: {} }) })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ checkedAt: '2026-09-23T07:45:00Z', sourceHealth: { events: { status: 'partial', checkedAt: '2026-09-23T07:45:00Z' } }, observations: [{ id: 'event-1', source: 'events', type: 'infrastructureEvent' }] }) });
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...envelope, generatedAt: '2026-09-22T23:56:00Z', observations: [], sourceHealth: {} }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ schemaVersion: 1, coverageThrough: '2026-09-22', checkedAt: '2026-09-23T07:45:00Z', sourceHealth: { events: { status: 'partial', checkedAt: '2026-09-23T07:45:00Z', recordCount: 1 } }, observations: [event('event-1')] }) });
   try {
     const result = await loadDashboardSnapshot();
     expect(global.fetch.mock.calls[0][0]).toContain('/data/dashboard-overview.json');
@@ -40,7 +42,7 @@ test('dashboard loader falls back to the full snapshot when the compact runtime 
   const originalFetch = global.fetch;
   global.fetch = jest.fn()
     .mockResolvedValueOnce({ ok: false })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ generatedAt: '2026-09-24T00:04:00Z', observations: [{ id: 'fallback' }], sourceHealth: {} }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...envelope, generatedAt: '2026-09-24T00:04:00Z', observations: [event('fallback')], sourceHealth: {} }) })
     .mockResolvedValueOnce({ ok: false });
   try {
     const result = await loadDashboardSnapshot();
@@ -53,8 +55,8 @@ test('dashboard loader falls back to the full snapshot when the compact runtime 
 test('a newer automated event check supersedes older manual-review records', async () => {
   const originalFetch = global.fetch;
   global.fetch = jest.fn()
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ generatedAt: '2026-09-24T00:04:00Z', sourceHealth: { events: { status: 'ok', checkedAt: '2026-09-24T00:04:00Z', recordCount: 1 } }, observations: [{ id: 'automated', source: 'events', type: 'infrastructureEvent' }] }) })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ checkedAt: '2026-09-23T08:25:00Z', sourceHealth: { events: { status: 'partial', checkedAt: '2026-09-23T08:25:00Z' } }, observations: [{ id: 'manual-rejected', source: 'events', type: 'infrastructureEvent' }] }) });
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...envelope, generatedAt: '2026-09-24T00:04:00Z', sourceHealth: { events: { status: 'ok', checkedAt: '2026-09-24T00:04:00Z', recordCount: 1 } }, observations: [event('automated')] }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ schemaVersion: 1, coverageThrough: '2026-09-22', checkedAt: '2026-09-23T08:25:00Z', sourceHealth: { events: { status: 'partial', checkedAt: '2026-09-23T08:25:00Z', recordCount: 1 } }, observations: [event('manual-rejected')] }) });
   try {
     const result = await loadDashboardSnapshot();
     expect(result.sourceHealth.events.status).toBe('ok');
@@ -71,4 +73,17 @@ test('old last-known-good snapshot is not still shown as live after failed refre
   expect(summary.retainedSnapshot).toBe(true);
   expect(summary.freshness).toBe('stale');
   expect(summary.latestMarketDate).toBe('2026-09-30T00:00:00Z');
+});
+
+test('malformed successful JSON falls back and malformed event review cannot replace health', async () => {
+  const originalFetch = global.fetch;
+  const valid = { ...envelope, generatedAt: '2026-09-24T00:04:00Z', sourceHealth: {}, observations: [event('valid')] };
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...valid, observations: { bad: true } }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => valid })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ schemaVersion: 1, checkedAt: '2026-09-25T00:00:00Z', coverageThrough: '2026-09-24', observations: [], sourceHealth: {} }) });
+  try {
+    expect(await loadDashboardSnapshot()).toMatchObject(valid);
+    expect(global.fetch).toHaveBeenCalledTimes(3);
+  } finally { global.fetch = originalFetch; }
 });

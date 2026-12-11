@@ -6,6 +6,7 @@ import { latestExpectedPriceSession, easternParts, isNyseTradingDay } from './us
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const priceRows = ticker => Array.from({ length: 70 }, (_, index) => ({
+  id: ticker + '-fixture-' + index,
   source: 'prices',
   type: 'close',
   ticker,
@@ -17,7 +18,7 @@ const benchmarkPrices = ticker => {
   const rows = [];
   const day = new Date(`${latestExpectedPriceSession(new Date())}T17:00:00Z`);
   while (rows.length < 70) {
-    if (isNyseTradingDay(easternParts(day))) rows.unshift({ source: 'prices', type: 'close', ticker, value: 100, observedAt: `${day.toISOString().slice(0, 10)}T00:00:00Z`, sourceUrl: 'https://example.com/benchmark', providerName: 'Benchmark fixture' });
+    if (isNyseTradingDay(easternParts(day))) rows.unshift({ id: ticker + '-benchmark-' + day.toISOString(), source: 'prices', type: 'close', ticker, value: 100, observedAt: `${day.toISOString().slice(0, 10)}T00:00:00Z`, sourceUrl: 'https://example.com/benchmark', providerName: 'Benchmark fixture' });
     day.setUTCDate(day.getUTCDate() - 1);
   }
   return rows;

@@ -1,4 +1,5 @@
 import { SOURCE_ORDER } from './dataHealthModel';
+import { validateSnapshot, validateEventReview } from './researchContracts';
 
 export const emptySnapshot = { generatedAt: null, freshness: 'unknown', sourceHealth: {}, outcomes: [] };
 
@@ -9,7 +10,7 @@ async function fetchDashboardSnapshot() {
     try {
       const response = await fetch(`${process.env.PUBLIC_URL}/data/${file}`, { cache: 'no-store' });
       if (!response.ok) throw new Error(`${file} unavailable`);
-      return await response.json();
+      return validateSnapshot(await response.json());
     } catch (error) {
       lastError = error;
     }
@@ -22,15 +23,20 @@ export async function loadDashboardSnapshot() {
   try {
     const reviewResponse = await fetch(`${process.env.PUBLIC_URL}/data/event-review.json`, { cache: 'no-store' });
     if (!reviewResponse.ok) return snapshot;
-    const review = await reviewResponse.json();
-    if (!Array.isArray(review.observations) || !Number.isFinite(Date.parse(review.checkedAt))) return snapshot;
+    const review = validateEventReview(await reviewResponse.json());
     const latestCheck = Date.parse(snapshot.sourceHealth?.events?.checkedAt || '') || 0;
     if (Date.parse(review.checkedAt) <= latestCheck) return snapshot;
-    const observations = new Map((snapshot.observations || []).map(item => [item.id, item]));
-    review.observations.forEach(item => { if (item?.source === 'events' && item.id) observations.set(item.id, item); });
+    const observations = [...snapshot.observations];
+    const indices = new Map(observations.flatMap((item, index) => item.id ? [[item.id, index]] : []));
+    review.observations.forEach(item => {
+      const index = indices.get(item.id);
+      if (index === undefined) { indices.set(item.id, observations.length); observations.push(item); }
+      else if (observations[index].source === 'events') observations[index] = item;
+      else throw new Error('Event review ID conflicts with a non-event observation.');
+    });
     return {
       ...snapshot,
-      observations: [...observations.values()],
+      observations,
       sourceHealth: {
         ...snapshot.sourceHealth,
         events: review.sourceHealth?.events,
