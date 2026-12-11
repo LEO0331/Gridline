@@ -155,6 +155,8 @@ test('does not commit or publish failed validation', t => {
   assert.equal(f.run(f.local, ['rev-parse', 'HEAD']), remoteHead);
   assert.equal(f.run(f.remote, ['rev-parse', 'main']), remoteHead);
   assert.deepEqual(readArtifact(f.local, ARCHIVE_FILE), baseline);
+  assert.equal(f.run(f.local, ['status', '--porcelain']), '');
+  assert.deepEqual(readArtifact(f.local, SNAPSHOT_FILES[0]), readArtifact(f.other, SNAPSHOT_FILES[0]));
   assert.equal(fs.existsSync(f.outputFile), false);
 });
 

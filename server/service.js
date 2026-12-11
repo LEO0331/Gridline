@@ -3,6 +3,7 @@ const adapters = require('./sources');
 const { normalizeObservations } = require('./provenance');
 const { assertObservations } = require('../src/researchContracts');
 const { mergeSnapshotHealth } = require('./snapshot-merge');
+const { createRefreshQueue } = require('./refresh-queue');
 
 function summarizeTickers(source, enabledTickers, tickers) {
   const successful = enabledTickers.filter(ticker => ['ok', 'partial'].includes(tickers[ticker]?.status));
@@ -18,6 +19,7 @@ function summarizeTickers(source, enabledTickers, tickers) {
 
 function createService(config) {
   const store = createStore(config.dataDir);
+  const queue = createRefreshQueue();
   async function ingest(source, force = false, options = {}) {
     if (!adapters[source]) throw new Error(`Unsupported source '${source}'.`);
     const storedObservations = await store.observations({ source });
@@ -59,7 +61,8 @@ function createService(config) {
     }
   }
   return {
-    ingest,
+    ingest: (...args) => queue.run(() => ingest(...args)),
+    refreshStatus: () => queue.status(),
     health: () => store.health(),
     observations: (...args) => store.observations(...args),
     sources: () => Object.keys(adapters),

@@ -8,21 +8,30 @@ function dueAfterClose(now = new Date()) {
     part,
   };
 }
-function startScheduler(service, config, logger = console) {
-  let lastRun = '';
-  const tick = async () => {
-    const schedule = dueAfterClose();
-    if (!schedule.due || schedule.key === lastRun) return;
+function createSchedulerTick(service, config, logger = console, now = () => new Date()) {
+  let lastRun = '', running = false;
+  return async function tick() {
+    const schedule = dueAfterClose(now());
+    if (running || !schedule.due || schedule.key === lastRun) return false;
+    running = true;
     lastRun = schedule.key;
-    logger.log(`Starting scheduled source refresh for ${schedule.key} ET (NYSE session: ${schedule.marketSession}).`);
-    const outcomes = [];
-    for (const source of config.scheduleSources) {
-      if (source === 'prices' && !schedule.marketSession) continue;
-      outcomes.push(await service.ingest(source, true));
-    }
-    logger.log(JSON.stringify({ scheduledRefresh: schedule.key, outcomes }));
+    try {
+      logger.log('Starting scheduled source refresh for ' + schedule.key + ' ET (NYSE session: ' + schedule.marketSession + ').');
+      const outcomes = [];
+      for (const source of [...new Set(config.scheduleSources)]) {
+        if (source === 'prices' && !schedule.marketSession) continue;
+        try { outcomes.push(await service.ingest(source, true)); }
+        catch (error) { outcomes.push({ source, status:'degraded', message:error.message }); }
+      }
+      logger.log(JSON.stringify({ scheduledRefresh: schedule.key, outcomes }));
+      return true;
+    } finally { running = false; }
   };
-  tick();
-  return setInterval(tick, 60000);
 }
-module.exports = { easternParts, dueAfterClose, startScheduler };
+function startScheduler(service, config, logger = console) {
+  const tick = createSchedulerTick(service, config, logger);
+  const safeTick = () => { tick().catch(error => logger.error('Scheduled refresh failed: ' + error.message)); };
+  safeTick();
+  return setInterval(safeTick, 60000);
+}
+module.exports = { easternParts, dueAfterClose, createSchedulerTick, startScheduler };

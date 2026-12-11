@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { isDeepStrictEqual } = require('node:util');
+const { randomUUID } = require('node:crypto');
 const { updateResearchArchive, validateArchiveAgainstSnapshot } = require('../server/research-report-archive');
 
 const SNAPSHOT_FILES = ['public/data/dashboard-snapshot.json', 'public/data/dashboard-overview.json'];
@@ -64,17 +65,35 @@ function publishSnapshot(options = {}) {
     const previous = read(SNAPSHOT_FILES[0]);
     const archive = read(ARCHIVE_FILE);
     validateArchiveAgainstSnapshot(archive, previous);
-    collect();
-    assertOwnedChanges(SNAPSHOT_FILES);
-    validate();
-    assertOwnedChanges(SNAPSHOT_FILES);
-    const snapshot = read(SNAPSHOT_FILES[0]);
-    const nextArchive = updateResearchArchive(archive, snapshot, previous);
-    validateArchiveAgainstSnapshot(nextArchive, snapshot);
-    if (!isDeepStrictEqual(archive, nextArchive)) {
-      fs.writeFileSync(path.join(cwd, ARCHIVE_FILE), `${JSON.stringify(nextArchive)}\n`);
+    // No public Git revision exists until the complete candidate has passed
+    // validation. Restore only publisher-owned changes on precommit failure.
+    try {
+      collect();
+      assertOwnedChanges(SNAPSHOT_FILES);
+      validate();
+      assertOwnedChanges(SNAPSHOT_FILES);
+      const snapshot = read(SNAPSHOT_FILES[0]);
+      const nextArchive = updateResearchArchive(archive, snapshot, previous);
+      validateArchiveAgainstSnapshot(nextArchive, snapshot);
+      if (!isDeepStrictEqual(archive, nextArchive)) {
+        const target = path.join(cwd, ARCHIVE_FILE);
+        const staged = target + '.' + randomUUID() + '.stage';
+        try {
+          fs.writeFileSync(staged, `${JSON.stringify(nextArchive)}\n`, { flag:'wx' });
+          validateArchiveAgainstSnapshot(JSON.parse(fs.readFileSync(staged,'utf8')), snapshot);
+          fs.renameSync(staged, target);
+        } finally { fs.rmSync(staged,{force:true}); }
+      }
+      assertOwnedChanges();
+    } catch (error) {
+      // Never restore against a changed HEAD or touch unrelated tracked edits.
+      try {
+        if (git('rev-parse','HEAD') === base) discardGenerated();
+      } catch (cleanup) {
+        throw new AggregateError([error,cleanup], error.message + '; safe cleanup refused: ' + cleanup.message);
+      }
+      throw error;
     }
-    assertOwnedChanges();
     git('fetch', 'origin', 'main');
     if (git('rev-parse', 'origin/main') !== base) {
       discardGenerated();

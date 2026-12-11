@@ -6,6 +6,8 @@ const { mergeCompanyHistory } = require('./company-history');
 const { mergeSnapshotObservations, mergeSnapshotHealth } = require('./snapshot-merge');
 const { buildSnapshotChanges } = require('./snapshot-changes');
 const { buildRuntimeSnapshot } = require('./runtime-snapshot');
+const { validateSnapshot } = require('../src/researchContracts');
+const { replaceArtifacts } = require('./staged-publication');
 const { evaluateDemoReadiness, priceRows, MIN_PRICE_ROWS } = require('./demo-readiness');
 const { easternParts, isNyseTradingDay, latestExpectedPriceSession } = require('./us-market-calendar');
 const {
@@ -17,19 +19,24 @@ const companies = require('../src/data/companyExposure.json');
 const output = path.resolve(__dirname, '..', 'public', 'data', 'dashboard-snapshot.json');
 const runtimeOutput = path.resolve(__dirname, '..', 'public', 'data', 'dashboard-overview.json');
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
-async function publishSnapshots(snapshot, readiness, { fullPath = output, runtimePath = runtimeOutput } = {}) {
+async function publishSnapshots(snapshot, readiness, { fullPath = output, runtimePath = runtimeOutput, io = fs } = {}) {
   if (!readiness.ready) throw new Error(`Public snapshot retained: ${readiness.blockerCount} readiness blockers.`);
-  const runtimeSnapshot = buildRuntimeSnapshot(snapshot);
+  validateSnapshot(snapshot);
+  const runtimeSnapshot = validateSnapshot(buildRuntimeSnapshot(snapshot));
   const runtimeJson = `${JSON.stringify(runtimeSnapshot)}\n`;
-  await fs.mkdir(path.dirname(fullPath), { recursive: true });
-  await fs.mkdir(path.dirname(runtimePath), { recursive: true });
-  await Promise.all([
-    fs.writeFile(fullPath, `${JSON.stringify(snapshot, null, 2)}\n`),
-    fs.writeFile(runtimePath, runtimeJson),
-  ]);
+  await replaceArtifacts([
+    { path: fullPath, content: `${JSON.stringify(snapshot, null, 2)}\n` },
+    { path: runtimePath, content: runtimeJson },
+  ], { io });
   return { runtimeSnapshot, runtimeJson };
 }
-async function readPrevious() { try { return JSON.parse(await fs.readFile(output, 'utf8')); } catch { return { observations: [], sourceHealth: {}, companyHistory: [], scores: [] }; } }
+async function readPrevious() {
+  try { return validateSnapshot(JSON.parse(await fs.readFile(output, 'utf8'))); }
+  catch (error) {
+    if (error.code === 'ENOENT') return { observations: [], sourceHealth: {}, companyHistory: [], scores: [] };
+    throw new Error('Existing snapshot is invalid; refusing to replace retained evidence.', { cause: error });
+  }
+}
 async function refreshWithRetry(service, source, attempts = 3, initialTickers = null) {
   let result;
   const tickerOutcomes = new Map();
