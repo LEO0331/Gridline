@@ -28,11 +28,18 @@
     "health:supabase": "node scripts/supabase-health.js",
     "test:supabase-health": "node --test scripts/supabase-health.test.js",
     "test:unit": "react-scripts test --watchAll=false --runInBand",
-    "verify": "npm run test:dev-server && npm run test:supabase-health && npm run test:workflows && npm run test:security-gate && npm run test:api && npm run test:unit && npm run build",
+    "verify": "npm run quality:install && npm run check:fast && npm run test:dev-server && npm run test:supabase-health && npm run test:workflows && npm run test:security-gate && npm run test:api && npm run test:unit && npm run build",
     "verify:demo": "npm run verify && npm run demo:check",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "quality:install": "npm ci --prefix tooling/quality",
+    "typecheck": "npm --prefix tooling/quality run typecheck",
+    "lint:architecture": "npm --prefix tooling/quality run architecture",
+    "audit:exports": "npm --prefix tooling/quality run audit:exports",
+    "test:quality": "npm --prefix tooling/quality test",
+    "test:browser": "npm --prefix tooling/quality run browser",
+    "check:fast": "npm run typecheck && npm run lint:architecture && npm run test:quality"
   },
   "proxy": "http://localhost:8787",
   "overrides": {

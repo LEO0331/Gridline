@@ -1,0 +1,18 @@
+{
+  "name": "gridline-quality-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "architecture": "node architecture.cjs",
+    "test": "node --test *.test.cjs",
+    "audit:exports": "node architecture.cjs --inventory",
+    "browser": "node browser.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "axe-core": "4.13.0",
+    "typescript": "5.9.3"
+  }
+}
