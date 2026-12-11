@@ -101,7 +101,7 @@ function publishSnapshot(options = {}) {
       }
       throw error;
     }
-    phase.require('ready');
+    phase.assertPhase('ready');
     git('fetch', 'origin', 'main');
     if (git('rev-parse', 'origin/main') !== base) {
       phase.advance('retry');

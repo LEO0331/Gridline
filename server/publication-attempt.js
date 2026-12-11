@@ -18,7 +18,7 @@ function createPublicationAttempt() {
       state=next;
       return state;
     },
-    require(expected){if(state!==expected)throw Error('Publication requires '+expected+'; current phase '+state);},
+    assertPhase(expected){if(state!==expected)throw Error('Publication requires '+expected+'; current phase '+state);},
   };
 }
 module.exports={createPublicationAttempt};
