@@ -2,25 +2,15 @@ const { latestExpectedPriceSession } = require('./us-market-calendar');
 const DAY_MS = 24 * 60 * 60 * 1000;
 const { DEFAULT_TICKERS } = require('./company-universe');
 const { benchmarkReadiness } = require('../src/benchmarkReadiness');
+const { selectDailyPrices } = require('../src/priceSeriesCore');
 const MIN_PRICE_ROWS = 60;
 const MAX_PRICE_STALENESS_DAYS = 10;
 
 function validDate(value) {
   return Number.isFinite(Date.parse(value));
 }
-function secureUrl(value) {
-  try { return new URL(value).protocol === 'https:'; } catch { return false; }
-}
-
 function priceRows(snapshot, ticker) {
-  const byDay = new Map();
-  for (const item of snapshot?.observations || []) {
-    if (item.source !== 'prices' || item.type !== 'close' || item.ticker !== ticker ||
-      !Number.isFinite(Number(item.value)) || Number(item.value) <= 0 || !validDate(item.observedAt) ||
-      !secureUrl(item.provenance?.originUrl || item.sourceUrl)) continue;
-    byDay.set(item.observedAt.slice(0, 10), item);
-  }
-  return [...byDay.values()].sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+  return selectDailyPrices(snapshot?.observations,ticker,snapshot?.generatedAt,{requireSource:true}).map(row=>row.raw);
 }
 
 function check(id, severity, ok, message, detail = null) {

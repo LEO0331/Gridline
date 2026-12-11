@@ -1,20 +1,12 @@
 const { VERSION, METHODOLOGY } = require('./methodology-v2');
+const { selectDailyPrices, latestProviderSegment } = require('../../src/priceSeriesCore');
+const { isTimestamp } = require('../../src/researchContracts');
 
 const round = value => Math.round(value * 10000) / 10000;
 
 function priceRows(observations, ticker, asOf) {
-  const cutoff = Date.parse(asOf);
-  if (!Number.isFinite(cutoff)) throw new Error('asOf must be a valid ISO date');
-  const byDay = new Map();
-  for (const item of observations || []) {
-    const time = Date.parse(item?.observedAt);
-    if (item?.source !== 'prices' || item.type !== 'close' || item.ticker !== ticker ||
-        !Number.isFinite(time) || time > cutoff || !Number.isFinite(Number(item.value)) || Number(item.value) <= 0) continue;
-    const day = item.observedAt.slice(0, 10);
-    const existing = byDay.get(day);
-    if (!existing || Date.parse(existing.observedAt) < time) byDay.set(day, item);
-  }
-  return [...byDay.values()].sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+  if (!isTimestamp(asOf)) throw new Error('asOf must be a valid ISO date');
+  return selectDailyPrices(observations,ticker,asOf).map(row=>row.raw);
 }
 
 function averagePrice(rows) {
@@ -22,7 +14,8 @@ function averagePrice(rows) {
 }
 
 function marketSignal(observations, ticker, asOf) {
-  const rows = priceRows(observations, ticker, asOf);
+  if (!isTimestamp(asOf)) throw new Error('asOf must be a valid ISO date');
+  const rows = selectDailyPrices(observations, ticker, asOf);
   if (rows.length < METHODOLOGY.longWindow) {
     return {
       available: false, reason: 'insufficient-price-history', trend: null,
@@ -32,8 +25,7 @@ function marketSignal(observations, ticker, asOf) {
     };
   }
   const used = rows.slice(-METHODOLOGY.longWindow);
-  const sourceUrls = [...new Set(used.map(row => row.provenance?.originUrl || row.sourceUrl).filter(Boolean))];
-  if (sourceUrls.length !== 1) {
+  if (latestProviderSegment(rows).length < METHODOLOGY.longWindow) {
     return {
       available: false, reason: 'missing-or-mixed-price-reference', trend: null,
       ma5: null, ma10: null, spreadPct: null,
@@ -53,7 +45,7 @@ function marketSignal(observations, ticker, asOf) {
     spreadPct: round((ma5 / ma10 - 1) * 100),
     observationCount: rows.length,
     observedAt: used.at(-1).observedAt,
-    sourceUrl: sourceUrls[0],
+    sourceUrl: used.at(-1).sourceUrl,
     lineage: used.map(row => row.id).filter(Boolean),
   };
 }

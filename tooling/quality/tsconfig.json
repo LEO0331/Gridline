@@ -21,6 +21,7 @@
     "../../src/freshness.js",
     "../../src/scenarioModel.js",
     "../../src/us-market-calendar.js",
-    "../../src/researchContracts.js"
+    "../../src/researchContracts.js",
+    "../../src/priceSeriesCore.js"
   ]
 }

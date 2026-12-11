@@ -209,3 +209,18 @@ test('benchmark tickers enter price ingestion only and failures preserve company
     assert.equal((await service.observations({ source: 'prices' }))[0].ticker, 'NBIS');
   } finally { adapters.prices = originalPrices; adapters.sec = originalSec; service.store.close(); await fs.rm(directory, { recursive: true, force: true }); }
 });
+
+test('malformed fresh price batch degrades source without replacing retained evidence', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(),'gridline-invalid-price-'));
+  const original=adapters.prices;
+  const old={id:'old-price',source:'prices',type:'close',ticker:'NBIS',value:100,observedAt:'2026-01-02T00:00:00Z'};
+  const service=createService({dataDir:directory,cacheMinutes:1,tickers:['NBIS']});
+  try {
+    await service.store.saveObservations('prices',[old]);
+    adapters.prices=async()=>({payload:{},observations:[{source:'prices',type:'close',ticker:'NBIS',value:-1,observedAt:'2026-01-03T00:00:00Z',sourceUrl:'https://example.com/prices'}]});
+    const result=await service.ingest('prices',true);
+    assert.equal(result.status,'degraded');
+    assert.match(result.message,/invalid price/);
+    assert.deepEqual((await service.observations({source:'prices'})).map(row=>row.id),['old-price']);
+  } finally { adapters.prices=original;service.store.close();await fs.rm(directory,{recursive:true,force:true}); }
+});

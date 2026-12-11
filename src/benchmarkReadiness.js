@@ -1,15 +1,9 @@
 const { easternParts, isNyseTradingDay, latestExpectedPriceSession } = require('./us-market-calendar');
+const { selectDailyPrices, latestProviderSegment } = require('./priceSeriesCore');
 
 const BENCHMARK_TICKERS = ['SPY', 'QQQ'];
 const MIN_BENCHMARK_ROWS = 61;
 const timestamp = value => Number.isFinite(Date.parse(value || '')) ? Date.parse(value) : null;
-const sourceUrl = row => {
-  try {
-    const url = new URL(row?.provenance?.originUrl || row?.sourceUrl);
-    return url.protocol === 'https:' ? url.href : null;
-  } catch { return null; }
-};
-
 // Coverage validation is shared by snapshot acceptance and Data Health. Benchmarks
 // remain optional: their gaps cannot make the company research universe unavailable.
 function benchmarkReadiness(snapshot = {}, now = new Date()) {
@@ -18,29 +12,12 @@ function benchmarkReadiness(snapshot = {}, now = new Date()) {
   const cutoff = reference === null || !Number.isFinite(reference) ? null : Math.min(reference, generated ?? reference);
   const expectedSession = cutoff === null ? null : latestExpectedPriceSession(new Date(reference));
   return BENCHMARK_TICKERS.map(ticker => {
-    const byDay = new Map();
-    for (const row of Array.isArray(snapshot.observations) ? snapshot.observations : []) {
-      const observed = timestamp(row?.observedAt);
-      const url = sourceUrl(row);
-      if (cutoff === null || row?.source !== 'prices' || row?.type !== 'close' || row?.ticker !== ticker ||
-          !Number.isFinite(Number(row.value)) || Number(row.value) <= 0 || observed === null || observed > cutoff || !url) continue;
-      const date = new Date(observed).toISOString().slice(0, 10);
-      if (date > expectedSession || !isNyseTradingDay(easternParts(new Date(`${date}T17:00:00Z`)))) continue;
-      const retrieved = timestamp(row.retrievedAt);
-      if (retrieved !== null && retrieved > cutoff) continue;
-      const previous = byDay.get(date);
-      if (!previous || (retrieved ?? -Infinity) >= (timestamp(previous.retrievedAt) ?? -Infinity)) {
-        byDay.set(date, { ...row, date, sourceUrl: url, provider: row.provenance?.provider || row.providerName || null });
-      }
-    }
-    const rows = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const rows = cutoff === null ? [] : selectDailyPrices(snapshot.observations,ticker,new Date(cutoff).toISOString(),{
+      requireSource:true, expectedSession,
+      acceptDate: date => isNyseTradingDay(easternParts(new Date(`${date}T17:00:00Z`))),
+    });
     const latest = rows[rows.length - 1] || null;
-    let start = rows.length;
-    if (latest?.provider) {
-      start = rows.length - 1;
-      while (start > 0 && rows[start - 1].provider === latest.provider && rows[start - 1].sourceUrl === latest.sourceUrl) start -= 1;
-    }
-    const continuousRows = rows.slice(start);
+    const continuousRows = latest?.provider ? latestProviderSegment(rows) : [];
     const current = Boolean(latest && latest.date === expectedSession);
     const reasons = [];
     if (!latest) reasons.push('missing');
