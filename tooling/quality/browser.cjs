@@ -44,13 +44,19 @@ const server = createServer(async (req, res) => {
     await page.getByRole('searchbox',{name:'Search companies'}).fill('');
     await nav.getByRole('button',{name:'Events',exact:true}).click();
     await expect(page).toHaveURL(/#events/);
-    await expect(page.getByRole('combobox',{name:'Region'})).toBeVisible();
-    await page.getByRole('combobox',{name:'Region'}).selectOption('New Mexico');
-    await expect(page).toHaveURL(/region=New\+Mexico/);
+    // Map regions are always offered; other regions depend on the published events.
+    // Exercise a stable region without requiring today's snapshot to contain a specific event.
+    const regionFilter = page.getByRole('combobox',{name:'Region',exact:true});
+    await expect(regionFilter).toBeVisible();
+    await expect(regionFilter.getByRole('option',{name:'Northern Virginia',exact:true})).toBeAttached();
+    await regionFilter.selectOption({label:'Northern Virginia'});
+    await expect(page).toHaveURL(/region=Northern\+Virginia/);
     await page.reload();
-    await expect(page.getByRole('combobox',{name:'Region'})).toHaveValue('New Mexico');
+    await expect(regionFilter).toHaveValue('Northern Virginia');
     await nav.getByRole('button',{name:'Research Reports',exact:true}).click();
     await expect(page.getByRole('heading',{name:'Research Reports',exact:true})).toBeVisible();
+    await expect(page.getByText('Loading the research archive…',{exact:true})).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page).toHaveURL(/#reports/);
     await page.getByRole('button',{name:'Switch language'}).click();
     await expect(page.locator('main')).toHaveAttribute('lang','zh-TW');
@@ -62,6 +68,7 @@ const server = createServer(async (req, res) => {
     await expect(page.getByRole('combobox',{name:'Backtest version'})).toBeVisible();
     await page.goto(site+'#overview');
     await expect(page.getByRole('heading',{name:/Follow the buildout/})).toBeVisible();
+    await expect(page.getByRole('button',{name:/Select NBIS/})).toBeVisible();
     console.log('PASS: production-base navigation, filters, report route, backtest route and persisted language');
     await context.close();
 
@@ -87,10 +94,26 @@ const server = createServer(async (req, res) => {
       const view = await open(viewport);
       for (const route of ['overview','events','calendar','reports','health']) {
         await view.page.goto(site+'#'+route);
-        await expect(view.page.getByRole('main')).toBeVisible();
-        if (route === 'reports') await expect(view.page.getByRole('heading',{name:'Research Reports',exact:true})).toBeVisible();
-        if (route === 'events') await expect(view.page.getByRole('combobox',{name:'Region'})).toBeVisible();
-        await expect(view.page.locator('main')).not.toHaveAttribute('aria-busy','true');
+        // Hash changes alone do not guarantee that lazy routes or their data have rendered.
+        // Reload each audited route so axe never scans the previous screen or a Suspense fallback.
+        await view.page.reload();
+        const headings = {
+          overview: /Follow the buildout/,
+          events: /Infrastructure developments/,
+          calendar: 'Research Catalyst Calendar',
+          reports: 'Research Reports',
+          health: /Know what is/,
+        };
+        await expect(view.page.getByRole('heading',{level:1,name:headings[route]})).toBeVisible();
+        if (route === 'overview') await expect(view.page.getByRole('button',{name:/Select NBIS/})).toBeVisible();
+        if (route === 'events') {
+          await expect(view.page.getByRole('combobox',{name:'Region',exact:true})).toBeVisible();
+          await expect(view.page.getByText('Loading dashboard snapshot',{exact:true})).toHaveCount(0);
+        }
+        if (route === 'calendar') await expect(view.page.locator('.head-actions .live')).toContainText('Published ');
+        if (route === 'reports') await expect(view.page.getByText('Loading the research archive…',{exact:true})).toHaveCount(0);
+        if (route === 'health') await expect(view.page.locator('main.data-health-shell')).toHaveAttribute('aria-busy','false');
+        await expect(view.page.getByRole('alert')).toHaveCount(0);
         await view.page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
         const violations = await view.page.evaluate(async () => (await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));
         console.log('axe',viewport.width,route,JSON.stringify(violations));
