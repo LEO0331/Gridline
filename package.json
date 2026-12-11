@@ -21,7 +21,7 @@
     "snapshot": "node server/export-static-snapshot.js",
     "demo:check": "node scripts/verify-demo-snapshot.js",
     "test:api": "node --test server/*.test.js server/**/*.test.js",
-    "test:workflows": "node --test scripts/publish-snapshot.test.js scripts/publish-research-calendar.test.js scripts/workflow-summary.test.js scripts/workflow-config.test.js scripts/price-retry-plan.test.js",
+    "test:workflows": "node --test scripts/publish-snapshot.test.js scripts/publish-research-calendar.test.js scripts/workflow-summary.test.js scripts/workflow-config.test.js scripts/price-retry-plan.test.js scripts/release-integrity.test.js",
     "test:security-gate": "node --test scripts/security-audit.test.js scripts/dependency-exposure.test.js",
     "security:audit": "node scripts/security-audit.js",
     "test:dev-server": "node --test scripts/dev-server-config.test.js",
@@ -39,7 +39,9 @@
     "audit:exports": "npm --prefix tooling/quality run audit:exports",
     "test:quality": "npm --prefix tooling/quality test",
     "test:browser": "npm --prefix tooling/quality run browser",
-    "check:fast": "npm run typecheck && npm run lint:architecture && npm run test:quality"
+    "check:fast": "npm run typecheck && npm run lint:architecture && npm run test:quality",
+    "release:manifest": "node scripts/release-integrity.js build",
+    "release:smoke": "node scripts/release-integrity.js smoke"
   },
   "proxy": "http://localhost:8787",
   "overrides": {

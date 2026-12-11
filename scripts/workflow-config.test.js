@@ -152,3 +152,18 @@ test('quality tooling is isolated and shared checks preserve exposure and publis
   assert.ok(pr.jobs.verify.steps.some(step => step.run === 'node scripts/dependency-exposure.js > dependency-exposure.json'));
   assert.equal(pr.jobs['dependency-audit'].needs, 'verify');
 });
+
+test('every Pages deployment has a build-bound release digest and blocking read-only smoke',()=>{
+  const workflow=load('workflows/deploy-pages.yml');const build=workflow.jobs.build;
+  const manifest=build.steps.findIndex(step=>step.id==='release');
+  const upload=build.steps.findIndex(step=>step.uses?.startsWith('actions/upload-pages-artifact@'));
+  assert.ok(manifest>=0&&manifest<upload);
+  assert.match(build.outputs.manifest_sha256,/steps\.release\.outputs\.manifest_sha256/);
+  const smoke=workflow.jobs.smoke;
+  assert.deepEqual(smoke.needs,['build','deploy']);assert.equal(smoke.permissions.contents,'read');assert.equal(smoke.if,undefined);
+  assert.ok(!smoke['continue-on-error']);
+  assert.match(smoke.steps.at(-1).env.MANIFEST_SHA256,/needs\.build\.outputs\.manifest_sha256/);
+  assert.match(smoke.steps.at(-1).env.RELEASE_REVISION,/needs\.build\.outputs\.revision/);
+  assert.ok(workflow.jobs.lighthouse.needs.includes('smoke'));
+  assert.ok(load('workflows/pr-ci.yml').jobs.verify.steps.some(step=>step.run?.includes('release-integrity.js build')));
+});

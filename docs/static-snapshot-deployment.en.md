@@ -97,3 +97,7 @@ Gridline fails closed at the data boundary:
 - if snapshot commit succeeds but the explicit Pages dispatch fails, the repository contains the new data but the deployed site remains on the prior build. Re-run `Deploy to GitHub Pages` manually and investigate the dispatch step.
 
 Use **Data status** in the main navigation (`#health`) to inspect the same snapshot that the deployed public dashboard is serving.
+
+### Release integrity and staging
+
+The exporter stages full/compact artifacts with rollback on caught I/O errors; a lock prevents cooperating writers from overlapping. Do not remove an abandoned lock until checking retained backups and the committed baseline. Filesystem process death is not multi-file atomic; the verified Git commit/push remains the durable release boundary. All Pages deployments now emit a build-bound release manifest and independently verify live bytes, MIME and exact revision/digest after deployment. A failed smoke does not automatically revert Pages. See [engineering guardrails](engineering-guardrails.md) for budgets and recovery constraints.
