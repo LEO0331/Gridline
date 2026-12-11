@@ -2,7 +2,8 @@
 // Compact v4 deliberately omits some full-snapshot lineage/retrieval fields.
 /** @typedef {Record<string, unknown>} JsonRecord */
 /** @typedef {'ok'|'partial'|'degraded'|'unknown'} HealthStatus */
-/** @typedef {{status: 'ok'|'partial', recordCount?: number} | {status: 'degraded'|'unknown', recordCount?: number}} SourceHealth */
+/** @typedef {{recordCount?:number,checkedAt?:string|null,lastSuccessAt?:string|null,tickers?:Record<string,SourceHealth>}} SourceHealthMetadata */
+/** @typedef {SourceHealthMetadata & ({status:'ok'|'partial'} | {status:'degraded'|'unknown'})} SourceHealth */
 /** @typedef {{source:'prices',type:'close',ticker:string,value:number,observedAt:string,id:string}} PriceObservation */
 /** @typedef {{source:'sec',type:string,ticker:string,value:number,observedAt:string,unit:string,periodEnd:string,filedAt:string,id:string}} FinancialObservation */
 /** @typedef {{source:'events'|'company-research',type:'infrastructureEvent'|'companyDevelopment',id:string,value:JsonRecord}} EventObservation */
