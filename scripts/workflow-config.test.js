@@ -167,3 +167,8 @@ test('every Pages deployment has a build-bound release digest and blocking read-
   assert.ok(workflow.jobs.lighthouse.needs.includes('smoke'));
   assert.ok(load('workflows/pr-ci.yml').jobs.verify.steps.some(step=>step.run?.includes('release-integrity.js build')));
 });
+
+test('critical mutation regressions are part of the shared verification gate',()=>{
+  const steps=load('actions/verify/action.yml').runs.steps;
+  assert.ok(steps.some(step=>step.run==='npm run test:mutation'));
+});

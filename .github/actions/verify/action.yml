@@ -21,6 +21,9 @@ runs:
     - name: Server and domain tests
       shell: bash
       run: npm run test:api
+    - name: Targeted critical mutation tests
+      shell: bash
+      run: npm run test:mutation
     - name: Supabase health-check tests
       shell: bash
       run: npm run test:supabase-health

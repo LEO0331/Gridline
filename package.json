@@ -28,7 +28,7 @@
     "health:supabase": "node scripts/supabase-health.js",
     "test:supabase-health": "node --test scripts/supabase-health.test.js",
     "test:unit": "react-scripts test --watchAll=false --runInBand",
-    "verify": "npm run quality:install && npm run check:fast && npm run test:dev-server && npm run test:supabase-health && npm run test:workflows && npm run test:security-gate && npm run test:api && npm run test:unit && npm run build",
+    "verify": "npm run quality:install && npm run check:fast && npm run test:dev-server && npm run test:supabase-health && npm run test:workflows && npm run test:security-gate && npm run test:api && npm run test:mutation && npm run test:unit && npm run build",
     "verify:demo": "npm run verify && npm run demo:check",
     "build": "react-scripts build",
     "test": "react-scripts test",
@@ -41,7 +41,8 @@
     "test:browser": "npm --prefix tooling/quality run browser",
     "check:fast": "npm run typecheck && npm run lint:architecture && npm run test:quality",
     "release:manifest": "node scripts/release-integrity.js build",
-    "release:smoke": "node scripts/release-integrity.js smoke"
+    "release:smoke": "node scripts/release-integrity.js smoke",
+    "test:mutation": "node scripts/critical-mutations.js"
   },
   "proxy": "http://localhost:8787",
   "overrides": {
