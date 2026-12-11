@@ -12,7 +12,7 @@ test('blocked publication leaves both public artifacts untouched; ready publicat
   try {
     await fs.writeFile(fullPath, 'previous-full');
     await fs.writeFile(runtimePath, 'previous-runtime');
-    const snapshot = { schemaVersion: 4, trackedTickers: ['NBIS', 'AVGO'], generatedAt: '2026-10-07T22:00:00Z', observations: [] };
+    const snapshot = { schemaVersion: 4, freshness: 'partial', sourceHealth: {}, trackedTickers: ['NBIS', 'AVGO'], generatedAt: '2026-10-07T22:00:00Z', observations: [] };
     await assert.rejects(publishSnapshots(snapshot, { ready: false, blockerCount: 1 }, { fullPath, runtimePath }), /Public snapshot retained/);
     assert.equal(await fs.readFile(fullPath, 'utf8'), 'previous-full');
     assert.equal(await fs.readFile(runtimePath, 'utf8'), 'previous-runtime');

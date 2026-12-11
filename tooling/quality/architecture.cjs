@@ -5,7 +5,7 @@ const ts = require('typescript');
 const root = path.resolve(__dirname, '../..');
 const slash = value => value.split(path.sep).join('/');
 const testFile = file => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) || /\/test\//.test(file);
-const pure = file => /^src\/signals\/|^src\/(?:backtestV2|backtestModel|freshness|scenarioModel|us-market-calendar)\.js$|^server\/(?:scoring\/|snapshot-merge\.js$)/.test(file);
+const pure = file => /^src\/signals\/|^src\/(?:backtestV2|backtestModel|freshness|scenarioModel|us-market-calendar|priceSeriesCore|researchContracts)\.js$|^server\/(?:scoring\/|snapshot-merge\.js$)/.test(file);
 function filesUnder(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     if (['node_modules', 'build', 'coverage', '.git'].includes(entry.name)) return [];

@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { isDeepStrictEqual } = require('node:util');
+const { randomUUID } = require('node:crypto');
+const { createPublicationAttempt } = require('../server/publication-attempt');
 const { updateResearchArchive, validateArchiveAgainstSnapshot } = require('../server/research-report-archive');
 
 const SNAPSHOT_FILES = ['public/data/dashboard-snapshot.json', 'public/data/dashboard-overview.json'];
@@ -59,35 +61,68 @@ function publishSnapshot(options = {}) {
   const collect = options.collect || (() => run(process.execPath, ['server/export-static-snapshot.js']));
   const validate = options.validate || (() => run(process.execPath, ['scripts/verify-demo-snapshot.js']));
   for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const phase = createPublicationAttempt();
     const base = git('rev-parse', 'HEAD');
     git('ls-files', '--error-unmatch', '--', ...PUBLICATION_FILES);
     const previous = read(SNAPSHOT_FILES[0]);
     const archive = read(ARCHIVE_FILE);
     validateArchiveAgainstSnapshot(archive, previous);
-    collect();
-    assertOwnedChanges(SNAPSHOT_FILES);
-    validate();
-    assertOwnedChanges(SNAPSHOT_FILES);
-    const snapshot = read(SNAPSHOT_FILES[0]);
-    const nextArchive = updateResearchArchive(archive, snapshot, previous);
-    validateArchiveAgainstSnapshot(nextArchive, snapshot);
-    if (!isDeepStrictEqual(archive, nextArchive)) {
-      fs.writeFileSync(path.join(cwd, ARCHIVE_FILE), `${JSON.stringify(nextArchive)}\n`);
+    // No public Git revision exists until the complete candidate has passed
+    // validation. Restore only publisher-owned changes on precommit failure.
+    try {
+      collect();
+      assertOwnedChanges(SNAPSHOT_FILES);
+      phase.advance('collected');
+      validate();
+      assertOwnedChanges(SNAPSHOT_FILES);
+      phase.advance('validated');
+      const snapshot = read(SNAPSHOT_FILES[0]);
+      const nextArchive = updateResearchArchive(archive, snapshot, previous);
+      validateArchiveAgainstSnapshot(nextArchive, snapshot);
+      if (!isDeepStrictEqual(archive, nextArchive)) {
+        const target = path.join(cwd, ARCHIVE_FILE);
+        const staged = target + '.' + randomUUID() + '.stage';
+        try {
+          fs.writeFileSync(staged, `${JSON.stringify(nextArchive)}\n`, { flag:'wx' });
+          validateArchiveAgainstSnapshot(JSON.parse(fs.readFileSync(staged,'utf8')), snapshot);
+          fs.renameSync(staged, target);
+        } finally { fs.rmSync(staged,{force:true}); }
+      }
+      assertOwnedChanges();
+      phase.advance('archived');
+      phase.advance('ready');
+    } catch (error) {
+      phase.advance('failed');
+      // Never restore against a changed HEAD or touch unrelated tracked edits.
+      try {
+        if (git('rev-parse','HEAD') === base) discardGenerated();
+      } catch (cleanup) {
+        throw new AggregateError([error,cleanup], error.message + '; safe cleanup refused: ' + cleanup.message);
+      }
+      throw error;
     }
-    assertOwnedChanges();
+    phase.assertPhase('ready');
     git('fetch', 'origin', 'main');
     if (git('rev-parse', 'origin/main') !== base) {
+      phase.advance('retry');
       discardGenerated();
       git('merge', '--ff-only', 'origin/main');
       continue;
     }
-    if (!changes()) return output({ changed: false, sha: base });
+    if (!changes()) {
+      phase.advance('unchanged');
+      return output({ changed: false, sha: base });
+    }
     git('add', '--', ...PUBLICATION_FILES);
     git('commit', '-m', 'Keep dashboard evidence current after source refresh', '-m',
       'Publish validated observations and report editions against the latest main baseline.\n\nConfidence: high\nScope-risk: narrow\nDirective: Regenerate after concurrent main changes; never force-push snapshots\nTested: Snapshot readiness, runtime consistency and research archive validation');
+    phase.advance('committed');
     const commit = git('rev-parse', 'HEAD');
     const push = execute('git', ['push', 'origin', 'HEAD:main']);
-    if (push.status === 0) return output({ changed: true, sha: commit });
+    if (push.status === 0) {
+      phase.advance('published');
+      return output({ changed: true, sha: commit });
+    }
     const failure = `${push.stderr || ''}\n${push.stdout || ''}`;
     if (!/non-fast-forward|fetch first/i.test(failure)) throw new Error(`Snapshot push failed: ${failure}`);
     git('fetch', 'origin', 'main');
@@ -101,6 +136,7 @@ function publishSnapshot(options = {}) {
     }
     assertOwnedChanges();
     // Undo only our verified commit. Never reset hard or discard unrelated files.
+    phase.advance('retry');
     git('reset', '--soft', base);
     discardGenerated();
     git('merge', '--ff-only', 'origin/main');

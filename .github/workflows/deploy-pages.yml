@@ -55,6 +55,9 @@ jobs:
           fi
           echo "lighthouse=$audit" >> "$GITHUB_OUTPUT"
   build:
+    outputs:
+      revision: ${{ steps.release.outputs.revision }}
+      manifest_sha256: ${{ steps.release.outputs.manifest_sha256 }}
     needs: plan
     if: github.event_name != 'schedule' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -94,6 +97,10 @@ jobs:
           node scripts/dependency-exposure.js > dependency-exposure.json
           npm run security:audit -- dependency-exposure.json
 
+      - name: Generate exact release manifest and enforce payload budgets
+        id: release
+        run: node scripts/release-integrity.js build build "$GITHUB_SHA"
+
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
@@ -119,10 +126,31 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  smoke:
+    name: Verify deployed release bytes
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Verify exact revision and manifest digest
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          RELEASE_REVISION: ${{ needs.build.outputs.revision }}
+          MANIFEST_SHA256: ${{ needs.build.outputs.manifest_sha256 }}
+        run: node scripts/release-integrity.js smoke "$PAGE_URL" "$RELEASE_REVISION" "$MANIFEST_SHA256"
+
   lighthouse:
     name: Lighthouse CI (deployed site)
     runs-on: ubuntu-latest
-    needs: [plan, deploy]
+    needs: [plan, deploy, smoke]
     timeout-minutes: 10
     if: >-
       always() && !cancelled() && !failure() &&

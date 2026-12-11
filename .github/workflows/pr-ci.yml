@@ -42,6 +42,8 @@ jobs:
         run: npm run build
         env:
           GENERATE_SOURCEMAP: 'true'
+      - name: Generate release manifest and enforce payload budgets
+        run: node scripts/release-integrity.js build build "$GITHUB_SHA"
       - name: Verify production and runtime exposure
         run: node scripts/dependency-exposure.js > dependency-exposure.json
       - name: Retain current-revision exposure proof

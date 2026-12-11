@@ -27,3 +27,8 @@ yarn-error.log*
 /tooling/quality/node_modules/
 /tooling/quality/test-results/
 /tooling/quality/playwright-report/
+
+# Local artifact recovery files; inspect recovery lock before removing.
+public/data/*.stage
+public/data/*.backup
+public/data/*.publish-lock/

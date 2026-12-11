@@ -151,5 +151,8 @@ module.exports = { verifyExposure, importedSpecifiers, packageEvidence, exposure
 if (require.main === module) {
   const result = verifyExposure();
   console.log(JSON.stringify(result, null, 2));
+  // CI redirects the JSON report to a file. Surface failures on stderr without
+  // changing the report format or the fail-closed exit status.
+  if (!result.ok) for (const error of result.errors) console.error(`Dependency exposure: ${error}`);
   process.exitCode = result.ok ? 0 : 1;
 }

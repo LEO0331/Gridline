@@ -132,3 +132,13 @@ test('rejects differing affected instance versions or integrity', t => {
   write('package-lock.json', lock);
   assert.ok(check().errors.some(error => error.includes('Inconsistent locked versions/integrity')));
 });
+
+test('publication phase assertions are compatible with conservative runtime import checks', t => {
+  const { write, check } = fixture(t);
+  // Exercise the actual publisher and state machine, not a simplified mock.
+  for (const file of ['scripts/publish-snapshot.js', 'server/publication-attempt.js']) {
+    write(file, fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8'));
+  }
+  const result = check();
+  assert.equal(result.ok, true, result.errors.join('\n'));
+});
