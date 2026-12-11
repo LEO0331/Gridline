@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ScenarioLab from './ScenarioLab';
 import BacktestLab from './BacktestLab';
@@ -51,8 +51,17 @@ test('historical signal page uses customer-facing signal families in Traditional
   expect(screen.getByRole('button', { name: 'EN' })).toBeInTheDocument();
 });
 
+const subsetSnapshot = {
+  schemaVersion: 4,
+  generatedAt: '2026-11-10T01:00:00Z',
+  freshness: 'partial',
+  sourceHealth: {},
+  trackedTickers: ['VRT', 'ETN'],
+  observations: [],
+};
+
 test('historical signal ticker synchronizes after a subset snapshot loads', async () => {
-  global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ trackedTickers: ['VRT', 'ETN'], observations: [] }) }));
+  global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(subsetSnapshot) }));
   render(<BacktestLab language="en" onBack={() => {}} />);
   await waitFor(() => expect(screen.getByRole('combobox', { name: 'Ticker' })).toHaveValue('VRT'));
   expect(screen.queryByRole('option', { name: /NBIS/ })).not.toBeInTheDocument();
@@ -64,5 +73,17 @@ test('historical signals offers the expanded grouped universe and keeps missing 
   expect(screen.getByRole('group', { name: 'Generation & energy' })).toBeInTheDocument();
   fireEvent.change(screen.getByRole('combobox', { name: 'Ticker' }), { target: { value: 'BE' } });
   expect(screen.getByRole('combobox', { name: 'Ticker' })).toHaveValue('BE');
+  expect(screen.getByText(researchLabCopy('en').historical.unavailable)).toBeInTheDocument();
+});
+
+test('historical signals rejects a malformed successful snapshot response', async () => {
+  const malformed = { ...subsetSnapshot, schemaVersion: 99 };
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => malformed });
+  await act(async () => {
+    render(<BacktestLab language="en" onBack={() => {}} />);
+  });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('combobox', { name: 'Ticker' })).toHaveValue('NBIS');
+  expect(within(screen.getByRole('combobox', { name: 'Ticker' })).getAllByRole('option')).toHaveLength(20);
   expect(screen.getByText(researchLabCopy('en').historical.unavailable)).toBeInTheDocument();
 });
