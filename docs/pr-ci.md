@@ -30,3 +30,5 @@ npm run verify:demo
 The separate Pages workflow applies the same shared regression action, snapshot acceptance and production build before deploying `main`, including direct pushes and manual snapshot dispatches. Documentation-only and tracked build-output-only pushes skip deployment. Application deployments run Lighthouse; snapshot-only deployments skip it. Monday at 10:37 Asia/Taipei, Pages runs Lighthouse against the deployed site without rebuilding or publishing it. See [Actions operation](actions-maintenance.md) for scheduling and publishing details.
 
 For repository settings, require the PR quality-gate checks before merging to `main`.
+
+PR A adds a strict incremental type/architecture gate and separate real-browser/accessibility job. See [engineering guardrails](engineering-guardrails.md) for local commands, scope, and publication-aware branch protection planning. Do not block direct validated data publication until its replacement or restricted bypass is verified.

@@ -3,6 +3,12 @@ description: Shared regression gate for pull requests and production deployments
 runs:
   using: composite
   steps:
+    - name: Install isolated quality tooling
+      shell: bash
+      run: npm run quality:install
+    - name: Type and architecture contracts
+      shell: bash
+      run: npm run check:fast
     - name: Development server compatibility
       shell: bash
       run: npm run test:dev-server

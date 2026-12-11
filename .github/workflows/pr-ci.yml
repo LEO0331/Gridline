@@ -32,6 +32,9 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/verify
         if: github.event_name != 'schedule'
+      - name: Advisory unused-export and module inventory
+        if: github.event_name != 'schedule'
+        run: npm run audit:exports
       - name: Public snapshot acceptance
         if: github.event_name != 'schedule'
         run: npm run demo:check
@@ -74,3 +77,41 @@ jobs:
           name: production-exposure
       - name: Enforce advisory policy and expiry
         run: npm run security:audit -- dependency-exposure.json
+
+  browser:
+    name: Browser and accessibility gate
+    if: github.event_name != 'schedule'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tooling/quality/package-lock.json
+      - run: npm ci
+      - run: npm run quality:install
+      - name: Audit isolated quality tooling
+        run: npm audit --prefix tooling/quality --audit-level=high
+      - run: npm --prefix tooling/quality exec --no -- playwright install --with-deps chromium
+      - name: Allow Chromium sandbox user namespaces
+        run: |
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile gridline-ci-chromium /home/runner/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          fi
+      - run: npm run build
+        env:
+          GENERATE_SOURCEMAP: 'true'
+      - run: npm run test:browser

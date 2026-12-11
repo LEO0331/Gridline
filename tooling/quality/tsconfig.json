@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": [],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "ES2022.Intl"
+    ]
+  },
+  "files": [
+    "../../src/freshness.js",
+    "../../src/scenarioModel.js",
+    "../../src/us-market-calendar.js"
+  ]
+}

@@ -5,3 +5,17 @@
 /.github/workflows/pr-ci.yml @LEO0331
 /.github/workflows/deploy-pages.yml @LEO0331
 /.github/actions/verify/ @LEO0331
+
+# Data identity, temporal research rules and publication require owner review.
+/server/provenance.js @LEO0331
+/server/snapshot-merge.js @LEO0331
+/server/research-report-archive.js @LEO0331
+/server/export-static-snapshot.js @LEO0331
+/server/scoring/ @LEO0331
+/src/signals/ @LEO0331
+/src/backtestV2.js @LEO0331
+/scripts/publish-* @LEO0331
+/.github/workflows/daily-snapshot.yml @LEO0331
+/.github/workflows/research-calendar-sync.yml @LEO0331
+/tooling/quality/ @LEO0331
+/AGENTS.md @LEO0331

@@ -139,3 +139,16 @@ test('Supabase heartbeat always reports the actual check result', () => {
   assert.equal(summary.if, 'always()');
   assert.ok(summary.env.HEALTH_OUTCOME.includes(`${check.id}.outcome`));
 });
+
+test('quality tooling is isolated and shared checks preserve exposure and publisher workflows', () => {
+  const pr = load('workflows/pr-ci.yml');
+  const shared = load('actions/verify/action.yml').runs.steps.map(step => step.run);
+  assert.ok(shared.includes('npm run quality:install'));
+  assert.ok(shared.includes('npm run check:fast'));
+  assert.equal(pr.permissions.contents, 'read');
+  assert.equal(pr.jobs.browser.needs, 'verify');
+  assert.ok(pr.jobs.browser.steps.some(step => step.run === 'npm run test:browser'));
+  assert.ok(pr.jobs.browser.steps.some(step => step.run?.includes('npm audit --prefix tooling/quality')));
+  assert.ok(pr.jobs.verify.steps.some(step => step.run === 'node scripts/dependency-exposure.js > dependency-exposure.json'));
+  assert.equal(pr.jobs['dependency-audit'].needs, 'verify');
+});
