@@ -287,5 +287,21 @@
     "verifiedAt": "2026-12-01T21:06:46.310Z",
     "verificationMethod": "bea-next-year",
     "verificationSourceUrl": "https://www.bea.gov/news/schedule/next-year"
+  },
+  {
+    "id": "fomc-2027-meeting-2",
+    "category": "macro",
+    "title": "March 2027 FOMC meeting",
+    "titleZh": "2027 年 3 月聯邦公開市場委員會會議",
+    "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "publisher": "Federal Reserve",
+    "start": "2027-03-16",
+    "end": "2027-03-17",
+    "timeZone": "America/New_York",
+    "precision": "date",
+    "status": "tentative",
+    "verifiedAt": "2026-12-22T10:15:11.292Z",
+    "verificationMethod": "fed-fomc",
+    "verificationSourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
   }
 ]
