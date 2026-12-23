@@ -2,9 +2,9 @@
 
 This proposal contains evidence for human review. The bundled calendar registry is unchanged.
 
-Source check 2026-12-08T14:28:19.772Z
+Source check 2026-12-22T10:15:11.292Z
 
-16 candidates. The workflow artifact contains the complete structured report.
+14 candidates. The workflow artifact contains the complete structured report.
 
     [
       {
@@ -60,44 +60,6 @@ Source check 2026-12-08T14:28:19.772Z
         "evidence": {
           "dateLabel": "December 2026",
           "subject": "Board Check-In, Present Draft Amendments"
-        },
-        "method": "loudoun-planning",
-        "endpoint": "https://www.loudoun.gov/6222/Phase-2-Data-Center-Standards-Locations"
-      },
-      {
-        "identity": "loudoun-data-center-standards-planning-commission-public-hearing",
-        "event": {
-          "id": "loudoun-data-center-standards-planning-commission-public-hearing",
-          "title": "Loudoun Data Center Standards and Locations: Planning Commission Public Hearing",
-          "category": "infrastructure",
-          "sourceUrl": "https://www.loudoun.gov/6222/Phase-2-Data-Center-Standards-Locations",
-          "publisher": "Loudoun County",
-          "timeZone": "America/New_York"
-        },
-        "proof": "review",
-        "reason": "Project timeline requires an official dated notice or agenda and does not establish a scheduled proceeding",
-        "evidence": {
-          "dateLabel": "February 2027",
-          "subject": "Planning Commission Public Hearing"
-        },
-        "method": "loudoun-planning",
-        "endpoint": "https://www.loudoun.gov/6222/Phase-2-Data-Center-Standards-Locations"
-      },
-      {
-        "identity": "loudoun-data-center-standards-board-of-supervisors-public-hearing-and-business-meeting",
-        "event": {
-          "id": "loudoun-data-center-standards-board-of-supervisors-public-hearing-and-business-meeting",
-          "title": "Loudoun Data Center Standards and Locations: Board of Supervisors Public Hearing and Business Meeting",
-          "category": "infrastructure",
-          "sourceUrl": "https://www.loudoun.gov/6222/Phase-2-Data-Center-Standards-Locations",
-          "publisher": "Loudoun County",
-          "timeZone": "America/New_York"
-        },
-        "proof": "review",
-        "reason": "Project timeline requires an official dated notice or agenda and does not establish a scheduled proceeding",
-        "evidence": {
-          "dateLabel": "July 2027",
-          "subject": "Board of Supervisors Public Hearing and Business Meeting"
         },
         "method": "loudoun-planning",
         "endpoint": "https://www.loudoun.gov/6222/Phase-2-Data-Center-Standards-Locations"
