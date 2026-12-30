@@ -2,9 +2,9 @@
 
 This proposal contains evidence for human review. The bundled calendar registry is unchanged.
 
-Source check 2026-12-22T10:15:11.292Z
+Source check 2026-12-29T10:59:22.340Z
 
-14 candidates. The workflow artifact contains the complete structured report.
+16 candidates. The workflow artifact contains the complete structured report.
 
     [
       {
@@ -252,6 +252,48 @@ Source check 2026-12-22T10:15:11.292Z
         },
         "method": "issuer-etn",
         "endpoint": "https://www.eaton.com/us/en-us/company/news-insights/news-releases/2026.html"
+      },
+      {
+        "identity": "anet-review-arista-networks-to-announce-q3-2026-financial-results-on-tuesday-november-3-2026",
+        "event": {
+          "id": "anet-review-arista-networks-to-announce-q3-2026-financial-results-on-tuesday-november-3-2026",
+          "category": "earnings",
+          "title": "Arista Networks to Announce Q3 2026 Financial Results on Tuesday, November 3, 2026",
+          "sourceUrl": "https://www.arista.com/en/company/news/press-release/24817-pr-20261006",
+          "publisher": "ANET",
+          "tickers": [
+            "ANET"
+          ]
+        },
+        "proof": "review",
+        "reason": "Official listing headline requires direct schedule and status verification.",
+        "evidence": {
+          "title": "Arista Networks to Announce Q3 2026 Financial Results on Tuesday, November 3, 2026",
+          "listingUrl": "https://www.arista.com/en/company/news/press-release/pr-2026?start=0"
+        },
+        "method": "issuer-anet",
+        "endpoint": "https://www.arista.com/en/company/news/press-release/pr-2026?start=0"
+      },
+      {
+        "identity": "anet-review-arista-networks-to-announce-q2-2026-financial-results-on-tuesday-august-4-2026",
+        "event": {
+          "id": "anet-review-arista-networks-to-announce-q2-2026-financial-results-on-tuesday-august-4-2026",
+          "category": "earnings",
+          "title": "Arista Networks to Announce Q2 2026 Financial Results on Tuesday, August 4, 2026",
+          "sourceUrl": "https://www.arista.com/en/company/news/press-release/24143-pr-20260706",
+          "publisher": "ANET",
+          "tickers": [
+            "ANET"
+          ]
+        },
+        "proof": "review",
+        "reason": "Official listing headline requires direct schedule and status verification.",
+        "evidence": {
+          "title": "Arista Networks to Announce Q2 2026 Financial Results on Tuesday, August 4, 2026",
+          "listingUrl": "https://www.arista.com/en/company/news/press-release/pr-2026?start=0"
+        },
+        "method": "issuer-anet",
+        "endpoint": "https://www.arista.com/en/company/news/press-release/pr-2026?start=0"
       },
       {
         "identity": "be-review-bloom-energy-to-announce-third-quarter-2026-financial-results-on-october-22-2026",
